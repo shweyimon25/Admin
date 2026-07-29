@@ -1,13 +1,10 @@
 import { NavLink, Outlet } from "react-router-dom"
-import { User, Key, Sparkles, Bell, Monitor } from "lucide-react"
+import { User, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const settingsNav = [
   { title: "Profile", href: "/settings", icon: User, end: true },
-  { title: "Account", href: "/settings/account", icon: Key, end: false },
   { title: "Appearance", href: "/settings/appearance", icon: Sparkles, end: false },
-  { title: "Notifications", href: "/settings/notifications", icon: Bell, end: false },
-  { title: "Display", href: "/settings/display", icon: Monitor, end: false },
 ]
 
 export function SettingsLayout() {
@@ -18,7 +15,7 @@ export function SettingsLayout() {
           Settings
         </h1>
         <p className="text-muted-foreground mt-1">
-          Manage your account settings and set e-mail preferences.
+          Manage your profile and appearance preferences.
         </p>
       </div>
 
@@ -34,7 +31,7 @@ export function SettingsLayout() {
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive
                     ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 )
               }
             >

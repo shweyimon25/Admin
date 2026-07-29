@@ -1,0 +1,292 @@
+import { useEffect, useState } from "react"
+import type { Project, ProjectListParams } from "@/api-config/types"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  DataTable,
+  DataTableActionBar,
+  DataTableFilterPanel,
+  FilterField,
+} from "@/components/data-table"
+import { useProjects } from "@/api-config/queries/projects.queries"
+import { getProjectColumns } from "@/pages/projects/components/table-columns"
+import { CreateProjectDialog } from "@/pages/projects/components/create-dialog"
+import { EditProjectDialog } from "@/pages/projects/components/edit-dialog"
+import { ProjectDeliverablesDialog } from "@/pages/projects/components/project-deliverables-dialog"
+import {
+  EMPTY_PROJECT_FILTERS,
+  STAGE_FILTER_OPTIONS,
+  STATUS_FILTER_OPTIONS,
+  type ProjectFilters,
+} from "@/pages/projects/schema/project.constants"
+
+function buildQueryParams(
+  pagination: { pageIndex: number; pageSize: number },
+  appliedFilters: ProjectFilters,
+  debouncedSearch: string
+): ProjectListParams {
+  const selectValue = (value: string) => (value !== "all" ? value : undefined)
+
+  return {
+    page: pagination.pageIndex + 1,
+    perPage: pagination.pageSize,
+    name: appliedFilters.name || debouncedSearch || undefined,
+    code: appliedFilters.code || undefined,
+    department: appliedFilters.department || undefined,
+    projectPhase: appliedFilters.projectPhase || undefined,
+    rag: appliedFilters.rag || undefined,
+    risk: appliedFilters.risk || undefined,
+    strategicAlignment: appliedFilters.strategicAlignment || undefined,
+    currentStatus: appliedFilters.currentStatus || undefined,
+    status: selectValue(appliedFilters.status),
+    stage: selectValue(appliedFilters.stage),
+  }
+}
+
+export function ProjectsTable() {
+  const [quickSearch, setQuickSearch] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [showFilters, setShowFilters] = useState(true)
+  const [draftFilters, setDraftFilters] = useState(EMPTY_PROJECT_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROJECT_FILTERS)
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [deliverablesDialogOpen, setDeliverablesDialogOpen] = useState(false)
+  const [editingProject, setEditingProject] = useState<Project | null>(null)
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(quickSearch), 300)
+    return () => clearTimeout(timer)
+  }, [quickSearch])
+
+  useEffect(() => {
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }))
+  }, [debouncedSearch, appliedFilters])
+
+  const queryParams = buildQueryParams(pagination, appliedFilters, debouncedSearch)
+
+  const { data, isLoading, isError, error } = useProjects(queryParams)
+
+  const projects = data?.data ?? []
+  const meta = data?.meta
+
+  const updateDraft = (key: keyof ProjectFilters, value: string) => {
+    setDraftFilters((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleSearch = () => {
+    setAppliedFilters({ ...draftFilters })
+    setQuickSearch("")
+    setDebouncedSearch("")
+  }
+
+  const handleClear = () => {
+    setDraftFilters(EMPTY_PROJECT_FILTERS)
+    setAppliedFilters(EMPTY_PROJECT_FILTERS)
+    setQuickSearch("")
+    setDebouncedSearch("")
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }))
+  }
+
+  const handleCreate = () => {
+    setCreateDialogOpen(true)
+  }
+
+  const handleEdit = (project: Project) => {
+    setEditingProject(project)
+    setEditDialogOpen(true)
+  }
+
+  const handleViewDeliverables = (project: Project) => {
+    setSelectedProject(project)
+    setDeliverablesDialogOpen(true)
+  }
+
+  return (
+    <div className="space-y-6">
+      <DataTableActionBar
+        searchValue={quickSearch}
+        onSearchChange={setQuickSearch}
+        searchPlaceholder="Search by name..."
+        showFilters={showFilters}
+        onToggleFilters={() => setShowFilters((prev) => !prev)}
+        onAdd={handleCreate}
+        addLabel="Add Project"
+      />
+
+      {showFilters && (
+        <DataTableFilterPanel
+          footer={
+            <>
+              <Button variant="ghost" onClick={handleClear}>
+                Clear filters
+              </Button>
+              <Button onClick={handleSearch}>Search</Button>
+            </>
+          }
+        >
+          <FilterField label="Name">
+            <Input
+              placeholder="Enter name"
+              className="h-10 bg-background"
+              value={draftFilters.name}
+              onChange={(e) => updateDraft("name", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Code">
+            <Input
+              placeholder="Enter code"
+              className="h-10 bg-background"
+              value={draftFilters.code}
+              onChange={(e) => updateDraft("code", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Department">
+            <Input
+              placeholder="Enter department"
+              className="h-10 bg-background"
+              value={draftFilters.department}
+              onChange={(e) => updateDraft("department", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Project Phase">
+            <Input
+              placeholder="Enter project phase"
+              className="h-10 bg-background"
+              value={draftFilters.projectPhase}
+              onChange={(e) => updateDraft("projectPhase", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="RAG">
+            <Input
+              placeholder="Enter RAG"
+              className="h-10 bg-background"
+              value={draftFilters.rag}
+              onChange={(e) => updateDraft("rag", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Risk">
+            <Input
+              placeholder="Enter risk"
+              className="h-10 bg-background"
+              value={draftFilters.risk}
+              onChange={(e) => updateDraft("risk", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Strategic Alignment">
+            <Input
+              placeholder="Enter strategic alignment"
+              className="h-10 bg-background"
+              value={draftFilters.strategicAlignment}
+              onChange={(e) =>
+                updateDraft("strategicAlignment", e.target.value)
+              }
+            />
+          </FilterField>
+
+          <FilterField label="Current Status">
+            <Input
+              placeholder="Enter current status"
+              className="h-10 bg-background"
+              value={draftFilters.currentStatus}
+              onChange={(e) => updateDraft("currentStatus", e.target.value)}
+            />
+          </FilterField>
+
+          <FilterField label="Status">
+            <Select
+              value={draftFilters.status}
+              onValueChange={(value) => updateDraft("status", value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
+          <FilterField label="Stage">
+            <Select
+              value={draftFilters.stage}
+              onValueChange={(value) => updateDraft("stage", value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select stage" />
+              </SelectTrigger>
+              <SelectContent>
+                {STAGE_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+        </DataTableFilterPanel>
+      )}
+
+      {isError ? (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-8 text-center">
+          <p className="text-sm font-medium text-destructive">
+            Failed to load projects
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {error instanceof Error ? error.message : "Something went wrong."}
+          </p>
+        </div>
+      ) : (
+        <DataTable
+          columns={getProjectColumns(pagination.pageIndex, pagination.pageSize, {
+            onEdit: handleEdit,
+            onViewDeliverables: handleViewDeliverables,
+          })}
+          data={projects}
+          isLoading={isLoading}
+          pageCount={meta?.totalPages ?? 0}
+          totalCount={meta?.totalCount ?? 0}
+          pagination={pagination}
+          onPaginationChange={setPagination}
+          emptyMessage="No projects found."
+        />
+      )}
+
+      <CreateProjectDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+      />
+
+      <EditProjectDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        project={editingProject}
+      />
+
+      <ProjectDeliverablesDialog
+        open={deliverablesDialogOpen}
+        onOpenChange={setDeliverablesDialogOpen}
+        project={selectedProject}
+      />
+    </div>
+  )
+}

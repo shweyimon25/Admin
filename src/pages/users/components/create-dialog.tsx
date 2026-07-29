@@ -1,0 +1,247 @@
+import { useEffect } from "react"
+import { useForm, Controller } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Loader2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { PasswordInput } from "@/components/ui/password-input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useRoleOptions } from "@/api-config/queries/roles.queries"
+import { useCreateUser } from "@/api-config/queries/users.queries"
+import {
+  createUserSchema,
+  type CreateUserFormValues,
+} from "@/pages/users/schema/user.schema"
+import { cn } from "@/lib/utils"
+
+interface CreateUserDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+const defaultValues: CreateUserFormValues = {
+  name: "",
+  employeeId: "",
+  email: "",
+  roleId: 0,
+  status: "ACTIVE",
+  password: "",
+  passwordConfirm: "",
+}
+
+export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
+  const { data: roles = [], isLoading: rolesLoading } = useRoleOptions()
+  const { mutate: createUser, isPending, error } = useCreateUser()
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateUserFormValues>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues,
+  })
+
+  useEffect(() => {
+    if (open) {
+      reset(defaultValues)
+    }
+  }, [open, reset])
+
+  const onSubmit = (values: CreateUserFormValues) => {
+    createUser(
+      {
+        name: values.name,
+        employeeId: values.employeeId,
+        email: values.email,
+        roleId: values.roleId,
+        status: values.status,
+        password: values.password,
+        passwordConfirm: values.passwordConfirm,
+      },
+      { onSuccess: () => onOpenChange(false) }
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Add User</DialogTitle>
+          <DialogDescription>
+            Create a new user account for the admin portal.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="create-user-name">Name</Label>
+              <Input
+                id="create-user-name"
+                placeholder="Full name"
+                className={cn(errors.name && "border-danger")}
+                {...register("name")}
+              />
+              {errors.name && (
+                <p className="text-sm text-danger">{errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-user-employee-id">Employee ID</Label>
+              <Input
+                id="create-user-employee-id"
+                placeholder="00001"
+                className={cn(errors.employeeId && "border-danger")}
+                {...register("employeeId")}
+              />
+              {errors.employeeId && (
+                <p className="text-sm text-danger">{errors.employeeId.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-user-email">Email</Label>
+              <Input
+                id="create-user-email"
+                type="email"
+                placeholder="user@ayabank.com"
+                className={cn(errors.email && "border-danger")}
+                {...register("email")}
+              />
+              {errors.email && (
+                <p className="text-sm text-danger">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Role</Label>
+              <Controller
+                name="roleId"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value > 0 ? String(field.value) : ""}
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    disabled={rolesLoading}
+                  >
+                    <SelectTrigger className={cn(errors.roleId && "border-danger")}>
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map((role) => (
+                        <SelectItem key={role.id} value={String(role.id)}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.roleId && (
+                <p className="text-sm text-danger">{errors.roleId.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className={cn(errors.status && "border-danger")}>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ACTIVE">Active</SelectItem>
+                      <SelectItem value="INACTIVE">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.status && (
+                <p className="text-sm text-danger">{errors.status.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-user-password">Password</Label>
+              <PasswordInput
+                id="create-user-password"
+                placeholder="Enter password"
+                className={cn(errors.password && "border-danger")}
+                autoComplete="new-password"
+                {...register("password")}
+              />
+              {errors.password && (
+                <p className="text-sm text-danger">{errors.password.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-user-password-confirm">Confirm Password</Label>
+              <PasswordInput
+                id="create-user-password-confirm"
+                placeholder="Confirm password"
+                className={cn(errors.passwordConfirm && "border-danger")}
+                autoComplete="new-password"
+                {...register("passwordConfirm")}
+              />
+              {errors.passwordConfirm && (
+                <p className="text-sm text-danger">
+                  {errors.passwordConfirm.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
+              Failed to create user. Please try again.
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create user"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
