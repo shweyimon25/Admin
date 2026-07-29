@@ -1,9 +1,5 @@
 import { apiInstance } from "@/api-config/instance"
-import type {
-  ApiResponse,
-  PaginatedData,
-  PaginationParams,
-} from "@/api-config/types/common.types"
+import type { ApiResponse } from "@/api-config/types/common.types"
 
 export interface UserRole {
   id: number
@@ -31,7 +27,7 @@ export interface UserPayload {
   passwordConfirm?: string
 }
 
-export interface UserListParams extends PaginationParams {
+export interface UserListParams {
   name?: string
   email?: string
   employeeId?: string
@@ -40,10 +36,9 @@ export interface UserListParams extends PaginationParams {
 
 export const usersService = {
   list: async (params?: UserListParams) => {
-    const { data } = await apiInstance.get<ApiResponse<PaginatedData<User>>>(
-      "/users",
-      { params }
-    )
+    const { data } = await apiInstance.get<ApiResponse<User[]>>("/users", {
+      params,
+    })
     return data
   },
 

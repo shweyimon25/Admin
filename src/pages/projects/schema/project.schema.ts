@@ -1,5 +1,7 @@
 import { z } from "zod"
 import { PROJECT_STAGE, PROJECT_STATUS, type ProjectStage, type ProjectStatus } from "@/pages/projects/schema/project.constants"
+import { getProjectOwners } from "@/api-config/services/projects.service"
+import type { Project } from "@/api-config/services/projects.service"
 
 const optionalText = z.string().optional()
 
@@ -23,6 +25,7 @@ export const projectSchema = z.object({
   status: z.enum(PROJECT_STATUS as unknown as [ProjectStatus, ...ProjectStatus[]], {
     message: "Status is required",
   }),
+  ownerIds: z.array(z.number()).min(1, "Select at least one owner"),
 })
 
 export type ProjectFormValues = z.infer<typeof projectSchema>
@@ -43,6 +46,7 @@ export const defaultProjectFormValues: ProjectFormValues = {
   risk: "",
   stage: "INITIATION",
   status: "OPEN",
+  ownerIds: [],
 }
 
 function parseProjectStatus(value: string): ProjectFormValues["status"] {
@@ -59,23 +63,13 @@ function parseProjectStage(value: string): ProjectFormValues["stage"] {
     : "INITIATION"
 }
 
-export function projectToFormValues(project: {
-  name: string
-  department: string
-  projectPhase: string
-  objectives: string | null
-  keyResults: string | null
-  rag: string
-  achievements: string | null
-  nextPlans: string | null
-  remark: string | null
-  keyProjects: string | null
-  strategicAlignment: string | null
-  currentStatus: string | null
-  risk: string | null
-  stage: string
-  status: string
-}): ProjectFormValues {
+function parseOwnerIds(project: Project): number[] {
+  const owners = getProjectOwners(project)
+  if (owners.length > 0) return owners.map((owner) => owner.id)
+  return project.ownerIds ?? []
+}
+
+export function projectToFormValues(project: Project): ProjectFormValues {
   return {
     name: project.name,
     department: project.department,
@@ -92,6 +86,7 @@ export function projectToFormValues(project: {
     risk: project.risk ?? "",
     stage: parseProjectStage(project.stage),
     status: parseProjectStatus(project.status),
+    ownerIds: parseOwnerIds(project),
   }
 }
 
@@ -112,5 +107,6 @@ export function formValuesToPayload(values: ProjectFormValues) {
     risk: values.risk ?? "",
     stage: values.stage,
     status: values.status,
+    ownerIds: values.ownerIds,
   }
 }

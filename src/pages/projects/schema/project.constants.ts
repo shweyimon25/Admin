@@ -62,6 +62,7 @@ export const EMPTY_PROJECT_FILTERS = {
   currentStatus: "",
   status: "all",
   stage: "all",
+  ownerId: "all",
 }
 
 export type ProjectFilters = typeof EMPTY_PROJECT_FILTERS

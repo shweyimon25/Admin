@@ -19,6 +19,8 @@ import { useUsers } from "@/api-config/queries/users.queries";
 import { getUserColumns } from "@/pages/users/components/table-columns";
 import { CreateUserDialog } from "@/pages/users/components/create-dialog";
 import { EditUserDialog } from "@/pages/users/components/edit-dialog";
+import { ViewUserDialog } from "@/pages/users/components/view-dialog";
+import { usePermissions } from "@/hooks/use-permissions";
 import type { UserListParams } from "@/api-config/types";
 
 const EMPTY_FILTERS = {
@@ -35,6 +37,7 @@ const STATUS_OPTIONS = [
 ];
 
 export function UsersTable() {
+  const { canManageUsers } = usePermissions();
   const [quickSearch, setQuickSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showFilters, setShowFilters] = useState(true);
@@ -42,7 +45,9 @@ export function UsersTable() {
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 });
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -55,8 +60,6 @@ export function UsersTable() {
   }, [debouncedSearch, appliedFilters]);
 
   const queryParams: UserListParams = {
-    page: pagination.pageIndex + 1,
-    perPage: pagination.pageSize,
     name: appliedFilters.name || debouncedSearch || undefined,
     email: appliedFilters.email || undefined,
     employeeId: appliedFilters.employeeId || undefined,
@@ -65,8 +68,14 @@ export function UsersTable() {
 
   const { data, isLoading, isError, error } = useUsers(queryParams);
 
-  const users = data?.data ?? [];
-  const meta = data?.meta;
+  const users = data ?? [];
+  const totalCount = users.length;
+  const pageCount =
+    totalCount === 0 ? 0 : Math.ceil(totalCount / pagination.pageSize);
+  const pagedUsers = users.slice(
+    pagination.pageIndex * pagination.pageSize,
+    pagination.pageIndex * pagination.pageSize + pagination.pageSize,
+  );
 
   const handleSearch = () => {
     setAppliedFilters({ ...draftFilters });
@@ -90,6 +99,11 @@ export function UsersTable() {
     setCreateDialogOpen(true);
   };
 
+  const handleView = (user: User) => {
+    setViewingUser(user);
+    setViewDialogOpen(true);
+  };
+
   const handleEdit = (user: User) => {
     setEditingUser(user);
     setEditDialogOpen(true);
@@ -103,7 +117,7 @@ export function UsersTable() {
         searchPlaceholder="Search by name or email..."
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters((prev) => !prev)}
-        onAdd={handleCreate}
+        onAdd={canManageUsers ? handleCreate : undefined}
         addLabel="Add User"
       />
 
@@ -178,28 +192,39 @@ export function UsersTable() {
       ) : (
         <DataTable
           columns={getUserColumns(pagination.pageIndex, pagination.pageSize, {
-            onEdit: handleEdit,
+            onView: handleView,
+            onEdit: canManageUsers ? handleEdit : undefined,
           })}
-          data={users}
+          data={pagedUsers}
           isLoading={isLoading}
-          pageCount={meta?.totalPages ?? 0}
-          totalCount={meta?.totalCount ?? 0}
+          pageCount={pageCount}
+          totalCount={totalCount}
           pagination={pagination}
           onPaginationChange={setPagination}
           emptyMessage="No users found."
         />
       )}
 
-      <CreateUserDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+      {canManageUsers && (
+        <CreateUserDialog
+          open={createDialogOpen}
+          onOpenChange={setCreateDialogOpen}
+        />
+      )}
+
+      <ViewUserDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        user={viewingUser}
       />
 
-      <EditUserDialog
-        open={editDialogOpen}
-        onOpenChange={setEditDialogOpen}
-        user={editingUser}
-      />
+      {canManageUsers && (
+        <EditUserDialog
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          user={editingUser}
+        />
+      )}
     </div>
   );
 }

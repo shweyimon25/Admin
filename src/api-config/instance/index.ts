@@ -1,5 +1,6 @@
 import axios from "axios"
 import { getToken } from "@/lib/cookie"
+import { toast } from "@/components/ui/toast"
 
 export const BASE_URL = "http://localhost:3030/api/admin/v1"
 
@@ -18,13 +19,32 @@ apiInstance.interceptors.request.use((config) => {
   return config
 })
 
+type ApiErrorBody = {
+  status?: boolean
+  message?: string
+  error?: string
+}
+
 apiInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    const data = error.response?.data as ApiErrorBody | undefined
     const message =
-      error.response?.data?.message ??
-      error.message ??
-      "Something went wrong"
+      data?.message ?? error.message ?? "Something went wrong"
+    const errorLabel = data?.error
+    const requestUrl = String(error.config?.url ?? "")
+    const skipToast =
+      requestUrl.includes("/auth/sign-in") ||
+      error.config?.headers?.["X-Skip-Error-Toast"] === "1"
+
+    if (error.response && !skipToast) {
+      toast.error({
+        title: message,
+        description:
+          errorLabel && errorLabel !== message ? errorLabel : undefined,
+      })
+    }
+
     return Promise.reject(new Error(message))
   }
 )

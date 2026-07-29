@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import type { Deliverable } from "@/api-config/types"
+import { parseDate, toDateInputValue } from "@/lib/format-date"
 
 export const DELIVERABLE_STATUS = [
   "OPEN",
@@ -36,7 +37,12 @@ export function getDeliverableStatusStyle(status: string) {
 
 export const deliverableSchema = z.object({
   deliverable: z.string().min(1, "Deliverable is required"),
-  tac: z.string().min(1, "TAC is required"),
+  tac: z
+    .string()
+    .min(1, "TAC date is required")
+    .refine((value) => parseDate(value) != null, {
+      message: "Enter a valid TAC date",
+    }),
   projectId: z.number().min(1, "Project is required"),
   completedPercentage: z
     .number()
@@ -70,7 +76,7 @@ export function deliverableToFormValues(
 ): DeliverableFormValues {
   return {
     deliverable: deliverable.deliverable,
-    tac: deliverable.tac,
+    tac: toDateInputValue(deliverable.tac),
     projectId: deliverable.projectId,
     completedPercentage: deliverable.completedPercentage,
     status: parseDeliverableStatus(deliverable.status),
@@ -80,7 +86,7 @@ export function deliverableToFormValues(
 export function formValuesToPayload(values: DeliverableFormValues) {
   return {
     deliverable: values.deliverable,
-    tac: values.tac,
+    tac: toDateInputValue(values.tac) || values.tac,
     projectId: values.projectId,
     completedPercentage: values.completedPercentage,
     status: values.status,

@@ -40,7 +40,7 @@ const defaultValues: RoleFormValues = {
 }
 
 export function CreateRoleDialog({ open, onOpenChange }: CreateRoleDialogProps) {
-  const { mutate: createRole, isPending, error } = useCreateRole()
+  const { mutate: createRole, isPending } = useCreateRole()
 
   const {
     register,
@@ -124,12 +124,6 @@ export function CreateRoleDialog({ open, onOpenChange }: CreateRoleDialogProps) 
               <p className="text-sm text-danger">{errors.permission.message}</p>
             )}
           </div>
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to create role. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

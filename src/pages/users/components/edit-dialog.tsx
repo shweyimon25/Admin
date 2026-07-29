@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
@@ -38,7 +38,23 @@ interface EditUserDialogProps {
 
 export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps) {
   const { data: roles = [], isLoading: rolesLoading } = useRoleOptions()
-  const { mutate: updateUser, isPending, error } = useUpdateUser()
+  const { mutate: updateUser, isPending } = useUpdateUser()
+
+  const roleOptions = useMemo(() => {
+    if (!user?.role) return roles
+    if (roles.some((role) => role.id === user.role.id)) return roles
+    return [
+      {
+        id: user.role.id,
+        name: user.role.name,
+        description: "",
+        permission: "",
+        createdAt: "",
+        updatedAt: "",
+      },
+      ...roles,
+    ]
+  }, [roles, user])
 
   const {
     register,
@@ -154,7 +170,8 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
                 control={control}
                 render={({ field }) => (
                   <Select
-                    value={field.value > 0 ? String(field.value) : ""}
+                    key={`edit-user-role-${user?.id ?? "new"}-${field.value}-${roleOptions.length}`}
+                    value={field.value > 0 ? String(field.value) : undefined}
                     onValueChange={(value) => field.onChange(Number(value))}
                     disabled={rolesLoading}
                   >
@@ -162,7 +179,7 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
                       <SelectValue placeholder="Select role" />
                     </SelectTrigger>
                     <SelectContent>
-                      {roles.map((role) => (
+                      {roleOptions.map((role) => (
                         <SelectItem key={role.id} value={String(role.id)}>
                           {role.name}
                         </SelectItem>
@@ -182,7 +199,11 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
                 name="status"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    key={`edit-user-status-${user?.id ?? "new"}-${field.value}`}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
                     <SelectTrigger className={cn(errors.status && "border-danger")}>
                       <SelectValue placeholder="Select status" />
                     </SelectTrigger>
@@ -230,12 +251,6 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
               )}
             </div>
           </div>
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to update user. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

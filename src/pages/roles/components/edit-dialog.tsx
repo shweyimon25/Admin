@@ -36,7 +36,7 @@ interface EditRoleDialogProps {
 }
 
 export function EditRoleDialog({ open, onOpenChange, role }: EditRoleDialogProps) {
-  const { mutate: updateRole, isPending, error } = useUpdateRole()
+  const { mutate: updateRole, isPending } = useUpdateRole()
 
   const {
     register,
@@ -135,12 +135,6 @@ export function EditRoleDialog({ open, onOpenChange, role }: EditRoleDialogProps
               <p className="text-sm text-danger">{errors.permission.message}</p>
             )}
           </div>
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to update role. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

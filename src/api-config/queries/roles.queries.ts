@@ -4,6 +4,7 @@ import {
   type RoleListParams,
   type RolePayload,
 } from "@/api-config/services/roles.service"
+import { userKeys } from "@/api-config/queries/users.queries"
 
 export const roleKeys = {
   all: ["roles"] as const,
@@ -38,6 +39,7 @@ export function useCreateRole() {
     mutationFn: (payload: RolePayload) => rolesService.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: roleKeys.all })
+      queryClient.invalidateQueries({ queryKey: userKeys.projectManagers })
     },
   })
 }
@@ -50,6 +52,7 @@ export function useUpdateRole() {
       rolesService.update(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: roleKeys.all })
+      queryClient.invalidateQueries({ queryKey: userKeys.projectManagers })
     },
   })
 }
@@ -61,6 +64,7 @@ export function useDeleteRole() {
     mutationFn: (id: number) => rolesService.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: roleKeys.all })
+      queryClient.invalidateQueries({ queryKey: userKeys.projectManagers })
     },
   })
 }

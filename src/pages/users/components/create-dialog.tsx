@@ -46,7 +46,7 @@ const defaultValues: CreateUserFormValues = {
 
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const { data: roles = [], isLoading: rolesLoading } = useRoleOptions()
-  const { mutate: createUser, isPending, error } = useCreateUser()
+  const { mutate: createUser, isPending } = useCreateUser()
 
   const {
     register,
@@ -213,12 +213,6 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
               )}
             </div>
           </div>
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to create user. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

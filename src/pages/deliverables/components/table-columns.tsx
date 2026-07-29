@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import type { Deliverable } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,19 +11,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import { getDeliverableStatusStyle } from "@/pages/deliverables/schema/deliverable.schema"
+import { formatDate } from "@/lib/format-date"
+import { formatPercentage } from "@/lib/format-percentage"
 import { cn } from "@/lib/utils"
 
 interface DeliverableColumnActions {
+  onView: (deliverable: Deliverable) => void
   onEdit: (deliverable: Deliverable) => void
   onDelete: (deliverable: Deliverable) => void
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
 }
 
 export function getDeliverableColumns(
@@ -54,7 +49,9 @@ export function getDeliverableColumns(
       accessorKey: "tac",
       header: "TAC",
       cell: ({ row }) => (
-        <span className="text-muted-foreground">{row.original.tac}</span>
+        <span className="text-muted-foreground whitespace-nowrap">
+          {formatDate(row.original.tac)}
+        </span>
       ),
     },
     {
@@ -69,7 +66,7 @@ export function getDeliverableColumns(
       header: "Completed",
       cell: ({ row }) => (
         <span className="font-medium tabular-nums text-foreground">
-          {Math.round(row.original.completedPercentage)}%
+          {formatPercentage(row.original.completedPercentage)}
         </span>
       ),
     },
@@ -105,6 +102,10 @@ export function getDeliverableColumns(
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => actions?.onView(row.original)}>
+              <Eye className="h-4 w-4" />
+              View
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => actions?.onEdit(row.original)}>
               <Pencil className="h-4 w-4" />
               Edit

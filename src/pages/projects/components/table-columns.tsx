@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, Package, Pencil } from "lucide-react";
+import { Eye, MoreHorizontal, Package, Pencil } from "lucide-react";
 import type { Project } from "@/api-config/types";
+import { getProjectOwners } from "@/api-config/services/projects.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,24 +10,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProjectOwnerChips } from "@/pages/projects/components/project-owner-chips";
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants";
+import { formatDate } from "@/lib/format-date";
+import { formatPercentage } from "@/lib/format-percentage";
 import { cn } from "@/lib/utils";
 
 interface ProjectColumnActions {
-  onEdit: (project: Project) => void;
+  onView: (project: Project) => void;
+  onEdit?: (project: Project) => void;
+  canEditProject?: (project: Project) => boolean;
   onViewDeliverables: (project: Project) => void;
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-}
-
-function formatProgress(value: number) {
-  return `${Math.round(value)}%`;
 }
 
 function getStatusStyle(status: string) {
@@ -69,6 +63,7 @@ export function getProjectColumns(
   pageIndex = 0,
   pageSize = 10,
   actions?: ProjectColumnActions,
+  userNameById: Map<number, string> = new Map(),
 ): ColumnDef<Project>[] {
   return [
     {
@@ -109,6 +104,18 @@ export function getProjectColumns(
           <p className="font-medium text-foreground">
             {row.original.department}
           </p>
+        </div>
+      ),
+    },
+    {
+      id: "owners",
+      header: "Owners",
+      cell: ({ row }) => (
+        <div className="min-w-[180px] max-w-[260px]">
+          <ProjectOwnerChips
+            owners={getProjectOwners(row.original)}
+            userNameById={userNameById}
+          />
         </div>
       ),
     },
@@ -162,7 +169,7 @@ export function getProjectColumns(
       header: "Progress",
       cell: ({ row }) => (
         <span className="font-medium tabular-nums text-foreground">
-          {formatProgress(row.original.totalPercentage)}
+          {formatPercentage(row.original.totalPercentage)}
         </span>
       ),
     },
@@ -186,10 +193,17 @@ export function getProjectColumns(
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => actions?.onEdit(row.original)}>
-              <Pencil className="h-4 w-4" />
-              Edit
+            <DropdownMenuItem onClick={() => actions?.onView(row.original)}>
+              <Eye className="h-4 w-4" />
+              View
             </DropdownMenuItem>
+            {actions?.onEdit &&
+              (actions.canEditProject?.(row.original) ?? true) && (
+                <DropdownMenuItem onClick={() => actions.onEdit?.(row.original)}>
+                  <Pencil className="h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+              )}
             <DropdownMenuItem
               onClick={() => actions?.onViewDeliverables(row.original)}
             >

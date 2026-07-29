@@ -45,6 +45,9 @@ import {
   getDeliverableStatusStyle,
   type DeliverableFormValues,
 } from "@/pages/deliverables/schema/deliverable.schema"
+import { formatDate } from "@/lib/format-date"
+import { formatPercentage } from "@/lib/format-percentage"
+import { usePermissions } from "@/hooks/use-permissions"
 import { cn } from "@/lib/utils"
 
 interface ProjectDeliverablesDialogProps {
@@ -71,6 +74,8 @@ export function ProjectDeliverablesDialog({
   project,
 }: ProjectDeliverablesDialogProps) {
   const toast = useToast()
+  const { canEditProject } = usePermissions()
+  const canManageDeliverables = project ? canEditProject(project) : false
   const [formMode, setFormMode] = useState<FormMode>("closed")
   const [editingDeliverable, setEditingDeliverable] =
     useState<Deliverable | null>(null)
@@ -83,17 +88,14 @@ export function ProjectDeliverablesDialog({
   const {
     mutate: createDeliverable,
     isPending: isCreating,
-    error: createError,
   } = useCreateDeliverable()
 
   const {
     mutate: updateDeliverable,
     isPending: isUpdating,
-    error: updateError,
   } = useUpdateDeliverable()
 
   const isPending = isCreating || isUpdating
-  const formError = createError ?? updateError
 
   const {
     register,
@@ -119,9 +121,8 @@ export function ProjectDeliverablesDialog({
   }, [open, project, reset])
 
   const deliverables = Array.isArray(data) ? data : (data?.data ?? [])
-  const projectProgress = Math.round(
+  const projectProgress =
     deliverables[0]?.project?.totalPercentage ?? project?.totalPercentage ?? 0
-  )
 
   const closeForm = () => {
     setFormMode("closed")
@@ -132,14 +133,14 @@ export function ProjectDeliverablesDialog({
   }
 
   const openCreateForm = () => {
-    if (!project) return
+    if (!project || !canManageDeliverables) return
     setEditingDeliverable(null)
     reset(getDefaultValues(project.id))
     setFormMode("create")
   }
 
   const openEditForm = (deliverable: Deliverable) => {
-    if (!project) return
+    if (!project || !canManageDeliverables) return
     setEditingDeliverable(deliverable)
     reset(deliverableToFormValues(deliverable))
     setFormMode("edit")
@@ -207,7 +208,7 @@ export function ProjectDeliverablesDialog({
                 Project progress
               </p>
               <p className="text-sm font-semibold tabular-nums text-foreground">
-                {projectProgress}%
+                {formatPercentage(projectProgress)}
               </p>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-background">
@@ -247,7 +248,7 @@ export function ProjectDeliverablesDialog({
                     <TableHead>TAC</TableHead>
                     <TableHead>Completed</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="w-12" />
+                    {canManageDeliverables && <TableHead className="w-12" />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -258,9 +259,13 @@ export function ProjectDeliverablesDialog({
                     return (
                       <TableRow
                         key={item.id}
-                        onClick={() => openEditForm(item)}
+                        onClick={
+                          canManageDeliverables
+                            ? () => openEditForm(item)
+                            : undefined
+                        }
                         className={cn(
-                          "cursor-pointer transition-colors",
+                          canManageDeliverables && "cursor-pointer transition-colors",
                           isActive && "bg-primary/5 hover:bg-primary/5"
                         )}
                       >
@@ -268,11 +273,11 @@ export function ProjectDeliverablesDialog({
                         <TableCell className="font-medium">
                           {item.deliverable}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {item.tac}
+                        <TableCell className="text-muted-foreground whitespace-nowrap">
+                          {formatDate(item.tac)}
                         </TableCell>
                         <TableCell className="tabular-nums">
-                          {Math.round(item.completedPercentage)}%
+                          {formatPercentage(item.completedPercentage)}
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -285,18 +290,20 @@ export function ProjectDeliverablesDialog({
                             {formatEnumLabel(item.status)}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <span
-                            className={cn(
-                              "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
-                              isActive
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                            )}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </span>
-                        </TableCell>
+                        {canManageDeliverables && (
+                          <TableCell>
+                            <span
+                              className={cn(
+                                "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
+                                isActive
+                                  ? "bg-primary text-primary-foreground"
+                                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                              )}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </span>
+                          </TableCell>
+                        )}
                       </TableRow>
                     )
                   })}
@@ -305,7 +312,7 @@ export function ProjectDeliverablesDialog({
             </div>
           ) : null}
 
-          {!isLoading && !isError && (
+          {!isLoading && !isError && canManageDeliverables && (
             <div
               className={cn(
                 "overflow-hidden rounded-xl border transition-all duration-300 ease-out",
@@ -383,7 +390,7 @@ export function ProjectDeliverablesDialog({
                       <Label htmlFor="project-deliverable-tac">TAC</Label>
                       <Input
                         id="project-deliverable-tac"
-                        placeholder="Q1 checkpoint updated"
+                        type="date"
                         className={cn(
                           "bg-background",
                           errors.tac && "border-danger"
@@ -461,13 +468,6 @@ export function ProjectDeliverablesDialog({
                       )}
                     </div>
                   </div>
-
-                  {formError && (
-                    <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-                      Failed to {formMode === "edit" ? "update" : "create"}{" "}
-                      deliverable. Please try again.
-                    </p>
-                  )}
 
                   <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                     <Button

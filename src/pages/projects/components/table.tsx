@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type { Project, ProjectListParams } from "@/api-config/types"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -16,9 +16,14 @@ import {
   FilterField,
 } from "@/components/data-table"
 import { useProjects } from "@/api-config/queries/projects.queries"
+import {
+  useProjectManagerOptions,
+  useUserOptions,
+} from "@/api-config/queries/users.queries"
 import { getProjectColumns } from "@/pages/projects/components/table-columns"
 import { CreateProjectDialog } from "@/pages/projects/components/create-dialog"
 import { EditProjectDialog } from "@/pages/projects/components/edit-dialog"
+import { ViewProjectDialog } from "@/pages/projects/components/view-dialog"
 import { ProjectDeliverablesDialog } from "@/pages/projects/components/project-deliverables-dialog"
 import {
   EMPTY_PROJECT_FILTERS,
@@ -26,6 +31,7 @@ import {
   STATUS_FILTER_OPTIONS,
   type ProjectFilters,
 } from "@/pages/projects/schema/project.constants"
+import { usePermissions } from "@/hooks/use-permissions"
 
 function buildQueryParams(
   pagination: { pageIndex: number; pageSize: number },
@@ -47,10 +53,12 @@ function buildQueryParams(
     currentStatus: appliedFilters.currentStatus || undefined,
     status: selectValue(appliedFilters.status),
     stage: selectValue(appliedFilters.stage),
+    ownerId: selectValue(appliedFilters.ownerId),
   }
 }
 
 export function ProjectsTable() {
+  const { canCreateProject, canEditProject } = usePermissions()
   const [quickSearch, setQuickSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [showFilters, setShowFilters] = useState(true)
@@ -58,8 +66,10 @@ export function ProjectsTable() {
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROJECT_FILTERS)
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deliverablesDialogOpen, setDeliverablesDialogOpen] = useState(false)
+  const [viewingProject, setViewingProject] = useState<Project | null>(null)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
@@ -75,9 +85,16 @@ export function ProjectsTable() {
   const queryParams = buildQueryParams(pagination, appliedFilters, debouncedSearch)
 
   const { data, isLoading, isError, error } = useProjects(queryParams)
+  const { data: users = [] } = useUserOptions()
+  const { data: owners = [], isLoading: ownersLoading } =
+    useProjectManagerOptions()
 
   const projects = data?.data ?? []
   const meta = data?.meta
+  const userNameById = useMemo(
+    () => new Map(users.map((user) => [user.id, user.name])),
+    [users]
+  )
 
   const updateDraft = (key: keyof ProjectFilters, value: string) => {
     setDraftFilters((prev) => ({ ...prev, [key]: value }))
@@ -101,7 +118,13 @@ export function ProjectsTable() {
     setCreateDialogOpen(true)
   }
 
+  const handleView = (project: Project) => {
+    setViewingProject(project)
+    setViewDialogOpen(true)
+  }
+
   const handleEdit = (project: Project) => {
+    if (!canEditProject(project)) return
     setEditingProject(project)
     setEditDialogOpen(true)
   }
@@ -119,7 +142,7 @@ export function ProjectsTable() {
         searchPlaceholder="Search by name..."
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters((prev) => !prev)}
-        onAdd={handleCreate}
+        onAdd={canCreateProject ? handleCreate : undefined}
         addLabel="Add Project"
       />
 
@@ -208,6 +231,26 @@ export function ProjectsTable() {
             />
           </FilterField>
 
+          <FilterField label="Owner">
+            <Select
+              value={draftFilters.ownerId}
+              onValueChange={(value) => updateDraft("ownerId", value)}
+              disabled={ownersLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select owner" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                {owners.map((owner) => (
+                  <SelectItem key={owner.id} value={String(owner.id)}>
+                    {owner.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+
           <FilterField label="Status">
             <Select
               value={draftFilters.status}
@@ -257,10 +300,17 @@ export function ProjectsTable() {
         </div>
       ) : (
         <DataTable
-          columns={getProjectColumns(pagination.pageIndex, pagination.pageSize, {
-            onEdit: handleEdit,
-            onViewDeliverables: handleViewDeliverables,
-          })}
+          columns={getProjectColumns(
+            pagination.pageIndex,
+            pagination.pageSize,
+            {
+              onView: handleView,
+              onEdit: handleEdit,
+              canEditProject,
+              onViewDeliverables: handleViewDeliverables,
+            },
+            userNameById
+          )}
           data={projects}
           isLoading={isLoading}
           pageCount={meta?.totalPages ?? 0}
@@ -271,9 +321,17 @@ export function ProjectsTable() {
         />
       )}
 
-      <CreateProjectDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+      {canCreateProject && (
+        <CreateProjectDialog
+          open={createDialogOpen}
+          onOpenChange={setCreateDialogOpen}
+        />
+      )}
+
+      <ViewProjectDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        project={viewingProject}
       />
 
       <EditProjectDialog

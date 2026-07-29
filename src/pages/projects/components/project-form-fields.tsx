@@ -1,5 +1,7 @@
 import type { Control, FieldErrors, UseFormRegister } from "react-hook-form"
 import { Controller } from "react-hook-form"
+import { useProjectManagerOptions } from "@/api-config/queries/users.queries"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -37,6 +39,8 @@ export function ProjectFormFields({
   control,
   errors,
 }: ProjectFormFieldsProps) {
+  const { data: users = [], isLoading: usersLoading } = useProjectManagerOptions()
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2 sm:col-span-2">
@@ -159,6 +163,69 @@ export function ProjectFormFields({
         />
         {errors.risk && (
           <p className="text-sm text-danger">{errors.risk.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2">
+        <Label>Owners</Label>
+        <Controller
+          name="ownerIds"
+          control={control}
+          render={({ field }) => {
+            const toggleOwner = (userId: number) => {
+              const current = field.value ?? []
+              field.onChange(
+                current.includes(userId)
+                  ? current.filter((id) => id !== userId)
+                  : [...current, userId]
+              )
+            }
+
+            return (
+              <div
+                className={cn(
+                  "max-h-48 overflow-y-auto rounded-md border bg-background p-2",
+                  errors.ownerIds && "border-danger"
+                )}
+              >
+                {usersLoading ? (
+                  <p className="px-2 py-2 text-sm text-muted-foreground">
+                    Loading users...
+                  </p>
+                ) : users.length === 0 ? (
+                  <p className="px-2 py-2 text-sm text-muted-foreground">
+                    No project managers available
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {users.map((user) => {
+                      const checked = (field.value ?? []).includes(user.id)
+                      return (
+                        <label
+                          key={user.id}
+                          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-accent"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => toggleOwner(user.id)}
+                          />
+                          <span className="min-w-0 flex-1 truncate">
+                            {user.name}
+                            <span className="ml-1 text-muted-foreground">
+                              ({user.email})
+                            </span>
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          }}
+        />
+        {errors.ownerIds && (
+          <p className="text-sm text-danger">{errors.ownerIds.message}</p>
         )}
       </div>
 

@@ -29,7 +29,7 @@ export function CreateProjectDialog({
   open,
   onOpenChange,
 }: CreateProjectDialogProps) {
-  const { mutate: createProject, isPending, error } = useCreateProject()
+  const { mutate: createProject, isPending } = useCreateProject()
 
   const {
     register,
@@ -71,12 +71,6 @@ export function CreateProjectDialog({
             control={control}
             errors={errors}
           />
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to create project. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

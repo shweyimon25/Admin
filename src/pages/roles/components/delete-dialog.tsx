@@ -23,7 +23,7 @@ export function DeleteRoleDialog({
   onOpenChange,
   role,
 }: DeleteRoleDialogProps) {
-  const { mutate: deleteRole, isPending, error } = useDeleteRole()
+  const { mutate: deleteRole, isPending } = useDeleteRole()
   const toast = useToast()
 
   const handleDelete = () => {
@@ -51,12 +51,6 @@ export function DeleteRoleDialog({
             This action cannot be undone.
           </DialogDescription>
         </DialogHeader>
-
-        {error && (
-          <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-            {error.message}
-          </p>
-        )}
 
         <DialogFooter>
           <Button

@@ -25,13 +25,38 @@ export interface RoleListParams extends PaginationParams {
   permission?: string
 }
 
+function normalizeListData(
+  payload: PaginatedData<Role> | Role[]
+): PaginatedData<Role> {
+  if (Array.isArray(payload)) {
+    return {
+      data: payload,
+      meta: {
+        totalCount: payload.length,
+        totalPages: 1,
+        currentPage: 1,
+        perPage: payload.length || 10,
+        prevPage: null,
+        nextPage: null,
+        hasPrevPage: false,
+        hasNextPage: false,
+      },
+    }
+  }
+
+  return payload
+}
+
 export const rolesService = {
   list: async (params?: RoleListParams) => {
-    const { data } = await apiInstance.get<ApiResponse<PaginatedData<Role>>>(
-      "/roles",
-      { params }
-    )
-    return data
+    const { data } = await apiInstance.get<
+      ApiResponse<PaginatedData<Role> | Role[]>
+    >("/roles", { params })
+
+    return {
+      ...data,
+      data: normalizeListData(data.data),
+    }
   },
 
   create: async (payload: RolePayload) => {

@@ -50,7 +50,7 @@ export function DeliverableFormFields({
         <Label htmlFor={`${idPrefix}-tac`}>TAC</Label>
         <Input
           id={`${idPrefix}-tac`}
-          placeholder="Q1 checkpoint updated"
+          type="date"
           className={cn(errors.tac && "border-danger")}
           {...register("tac")}
         />

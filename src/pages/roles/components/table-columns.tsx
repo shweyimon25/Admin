@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import type { Role } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,19 +10,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { PERMISSION_OPTIONS } from "@/pages/roles/schema/role.schema"
+import { formatDate } from "@/lib/format-date"
 import { cn } from "@/lib/utils"
 
 interface RoleColumnActions {
-  onEdit: (role: Role) => void
-  onDelete: (role: Role) => void
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
+  onView: (role: Role) => void
+  onEdit?: (role: Role) => void
+  onDelete?: (role: Role) => void
 }
 
 function formatPermission(value: string) {
@@ -105,17 +99,25 @@ export function getRoleColumns(
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => actions?.onEdit(row.original)}>
-              <Pencil className="h-4 w-4" />
-              Edit
+            <DropdownMenuItem onClick={() => actions?.onView(row.original)}>
+              <Eye className="h-4 w-4" />
+              View
             </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onClick={() => actions?.onDelete(row.original)}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
+            {actions?.onEdit && (
+              <DropdownMenuItem onClick={() => actions.onEdit?.(row.original)}>
+                <Pencil className="h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+            )}
+            {actions?.onDelete && (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={() => actions.onDelete?.(row.original)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       ),

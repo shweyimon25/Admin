@@ -19,8 +19,10 @@ import { useRoles } from "@/api-config/queries/roles.queries"
 import { getRoleColumns } from "@/pages/roles/components/table-columns"
 import { CreateRoleDialog } from "@/pages/roles/components/create-dialog"
 import { EditRoleDialog } from "@/pages/roles/components/edit-dialog"
+import { ViewRoleDialog } from "@/pages/roles/components/view-dialog"
 import { DeleteRoleDialog } from "@/pages/roles/components/delete-dialog"
 import { PERMISSION_OPTIONS } from "@/pages/roles/schema/role.schema"
+import { usePermissions } from "@/hooks/use-permissions"
 
 const EMPTY_FILTERS = {
   name: "",
@@ -33,6 +35,7 @@ const PERMISSION_FILTER_OPTIONS = [
 ]
 
 export function RolesTable() {
+  const { canManageRoles } = usePermissions()
   const [quickSearch, setQuickSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [showFilters, setShowFilters] = useState(true)
@@ -40,8 +43,10 @@ export function RolesTable() {
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [viewingRole, setViewingRole] = useState<Role | null>(null)
   const [editingRole, setEditingRole] = useState<Role | null>(null)
   const [deletingRole, setDeletingRole] = useState<Role | null>(null)
 
@@ -85,6 +90,11 @@ export function RolesTable() {
     setCreateDialogOpen(true)
   }
 
+  const handleView = (role: Role) => {
+    setViewingRole(role)
+    setViewDialogOpen(true)
+  }
+
   const handleEdit = (role: Role) => {
     setEditingRole(role)
     setEditDialogOpen(true)
@@ -103,7 +113,7 @@ export function RolesTable() {
         searchPlaceholder="Search by name..."
         showFilters={showFilters}
         onToggleFilters={() => setShowFilters((prev) => !prev)}
-        onAdd={handleCreate}
+        onAdd={canManageRoles ? handleCreate : undefined}
         addLabel="Add Role"
       />
 
@@ -161,8 +171,9 @@ export function RolesTable() {
       ) : (
         <DataTable
           columns={getRoleColumns(pagination.pageIndex, pagination.pageSize, {
-            onEdit: handleEdit,
-            onDelete: handleDelete,
+            onView: handleView,
+            onEdit: canManageRoles ? handleEdit : undefined,
+            onDelete: canManageRoles ? handleDelete : undefined,
           })}
           data={roles}
           isLoading={isLoading}
@@ -174,22 +185,34 @@ export function RolesTable() {
         />
       )}
 
-      <CreateRoleDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+      {canManageRoles && (
+        <CreateRoleDialog
+          open={createDialogOpen}
+          onOpenChange={setCreateDialogOpen}
+        />
+      )}
+
+      <ViewRoleDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        role={viewingRole}
       />
 
-      <EditRoleDialog
-        open={editDialogOpen}
-        onOpenChange={setEditDialogOpen}
-        role={editingRole}
-      />
+      {canManageRoles && (
+        <>
+          <EditRoleDialog
+            open={editDialogOpen}
+            onOpenChange={setEditDialogOpen}
+            role={editingRole}
+          />
 
-      <DeleteRoleDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        role={deletingRole}
-      />
+          <DeleteRoleDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+            role={deletingRole}
+          />
+        </>
+      )}
     </div>
   )
 }

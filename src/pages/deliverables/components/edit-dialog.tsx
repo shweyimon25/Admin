@@ -33,7 +33,7 @@ export function EditDeliverableDialog({
   onOpenChange,
   deliverable,
 }: EditDeliverableDialogProps) {
-  const { mutate: updateDeliverable, isPending, error } = useUpdateDeliverable()
+  const { mutate: updateDeliverable, isPending } = useUpdateDeliverable()
 
   const {
     register,
@@ -78,12 +78,6 @@ export function EditDeliverableDialog({
             control={control}
             errors={errors}
           />
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to update deliverable. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

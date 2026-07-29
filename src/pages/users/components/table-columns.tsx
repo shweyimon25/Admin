@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table"
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import { Eye, MoreHorizontal, Pencil } from "lucide-react"
 import type { User } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -10,9 +10,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { formatDate } from "@/lib/format-date"
 
 interface UserColumnActions {
-  onEdit: (user: User) => void
+  onView: (user: User) => void
+  onEdit?: (user: User) => void
 }
 
 function getInitials(name: string): string {
@@ -21,14 +23,6 @@ function getInitials(name: string): string {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
   }
   return name.slice(0, 2).toUpperCase()
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
 }
 
 function getStatusStyle(status: string) {
@@ -127,14 +121,16 @@ export function getUserColumns(
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => actions?.onEdit(row.original)}>
-              <Pencil className="h-4 w-4" />
-              Edit
+            <DropdownMenuItem onClick={() => actions?.onView(row.original)}>
+              <Eye className="h-4 w-4" />
+              View
             </DropdownMenuItem>
-            <DropdownMenuItem className="text-destructive focus:text-destructive">
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </DropdownMenuItem>
+            {actions?.onEdit && (
+              <DropdownMenuItem onClick={() => actions.onEdit?.(row.original)}>
+                <Pencil className="h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       ),

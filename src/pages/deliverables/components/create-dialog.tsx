@@ -29,7 +29,7 @@ export function CreateDeliverableDialog({
   open,
   onOpenChange,
 }: CreateDeliverableDialogProps) {
-  const { mutate: createDeliverable, isPending, error } = useCreateDeliverable()
+  const { mutate: createDeliverable, isPending } = useCreateDeliverable()
 
   const {
     register,
@@ -71,12 +71,6 @@ export function CreateDeliverableDialog({
             control={control}
             errors={errors}
           />
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to create deliverable. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button

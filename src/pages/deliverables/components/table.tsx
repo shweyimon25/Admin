@@ -20,6 +20,7 @@ import { useProjectOptions } from "@/api-config/queries/projects.queries"
 import { getDeliverableColumns } from "@/pages/deliverables/components/table-columns"
 import { CreateDeliverableDialog } from "@/pages/deliverables/components/create-dialog"
 import { EditDeliverableDialog } from "@/pages/deliverables/components/edit-dialog"
+import { ViewDeliverableDialog } from "@/pages/deliverables/components/view-dialog"
 import { DeleteDeliverableDialog } from "@/pages/deliverables/components/delete-dialog"
 import { STATUS_FILTER_OPTIONS } from "@/pages/projects/schema/project.constants"
 import { cn } from "@/lib/utils"
@@ -37,8 +38,11 @@ export function DeliverablesTable() {
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 10 })
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [viewingDeliverable, setViewingDeliverable] =
+    useState<Deliverable | null>(null)
   const [editingDeliverable, setEditingDeliverable] = useState<Deliverable | null>(
     null
   )
@@ -82,6 +86,11 @@ export function DeliverablesTable() {
 
   const handleCreate = () => {
     setCreateDialogOpen(true)
+  }
+
+  const handleView = (deliverable: Deliverable) => {
+    setViewingDeliverable(deliverable)
+    setViewDialogOpen(true)
   }
 
   const handleEdit = (deliverable: Deliverable) => {
@@ -133,7 +142,7 @@ export function DeliverablesTable() {
 
           <FilterField label="TAC">
             <Input
-              placeholder="Enter TAC"
+              type="date"
               className="h-10 bg-background"
               value={draftFilters.tac}
               onChange={(e) => updateDraft("tac", e.target.value)}
@@ -191,6 +200,7 @@ export function DeliverablesTable() {
       ) : (
         <DataTable
           columns={getDeliverableColumns(pagination.pageIndex, pagination.pageSize, {
+            onView: handleView,
             onEdit: handleEdit,
             onDelete: handleDelete,
           })}
@@ -207,6 +217,12 @@ export function DeliverablesTable() {
       <CreateDeliverableDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
+      />
+
+      <ViewDeliverableDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        deliverable={viewingDeliverable}
       />
 
       <EditDeliverableDialog

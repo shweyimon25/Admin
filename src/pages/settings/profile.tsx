@@ -91,12 +91,6 @@ export function SettingsProfilePage() {
             passwordConfirm: "",
           });
         },
-        onError: (err) => {
-          toast.error({
-            title: "Failed to update profile",
-            description: err.message,
-          });
-        },
       },
     );
   };

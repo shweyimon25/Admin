@@ -22,6 +22,7 @@ export type {
 
 export type {
   Project,
+  ProjectOwner,
   ProjectPayload,
   ProjectListParams,
 } from "@/api-config/services/projects.service"
@@ -31,3 +32,11 @@ export type {
   DeliverablePayload,
   DeliverableListParams,
 } from "@/api-config/services/deliverables.service"
+
+export type {
+  OverviewStats,
+  OverviewUsers,
+  OverviewRoles,
+  OverviewProjects,
+  OverviewDeliverables,
+} from "@/api-config/services/overview.service"

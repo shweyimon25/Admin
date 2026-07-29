@@ -1,21 +1,20 @@
-import { Link } from "react-router-dom";
-import { PanelLeft, Moon, Sun, Settings } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { AppSidebar } from "@/components/app-sidebar";
-import { AppBreadcrumb } from "@/components/app-breadcrumb";
-import { cn } from "@/lib/utils";
-import { useTheme } from "@/hooks/use-theme";
+import { Link } from "react-router-dom"
+import { PanelLeft, Moon, Sun } from "lucide-react"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { AppSidebar } from "@/components/app-sidebar"
+import { AppBreadcrumb } from "@/components/app-breadcrumb"
+import { UserMenu } from "@/components/sidebar-user-menu"
+import { cn } from "@/lib/utils"
+import { useTheme } from "@/hooks/use-theme"
 
 export function AppHeader({ onMenuClick }: { onMenuClick?: () => void }) {
-  const { theme, toggleTheme } = useTheme();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme()
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b bg-background/95 px-3 sm:px-4 sm:pr-6 backdrop-blur supports-[backdrop-filter]:bg-background/60 min-w-0">
-      {/* Left: menu + title + search */}
       <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger
@@ -38,7 +37,7 @@ export function AppHeader({ onMenuClick }: { onMenuClick?: () => void }) {
           onClick={onMenuClick}
           className={cn(
             "hidden sm:flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           )}
           aria-label="Toggle sidebar"
         >
@@ -57,7 +56,6 @@ export function AppHeader({ onMenuClick }: { onMenuClick?: () => void }) {
         </div>
       </div>
 
-      {/* Right: theme, settings, avatar */}
       <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
         <Button
           variant="ghost"
@@ -73,17 +71,8 @@ export function AppHeader({ onMenuClick }: { onMenuClick?: () => void }) {
             <Sun className="h-4 w-4" />
           )}
         </Button>
-        <Link to="/settings" aria-label="Settings">
-          <Button variant="ghost" size="icon">
-            <Settings className="h-4 w-4" />
-          </Button>
-        </Link>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-primary/20 text-primary text-xs font-medium">
-            AP
-          </AvatarFallback>
-        </Avatar>
+        <UserMenu variant="header" />
       </div>
     </header>
-  );
+  )
 }

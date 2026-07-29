@@ -33,7 +33,7 @@ export function EditProjectDialog({
   onOpenChange,
   project,
 }: EditProjectDialogProps) {
-  const { mutate: updateProject, isPending, error } = useUpdateProject()
+  const { mutate: updateProject, isPending } = useUpdateProject()
 
   const {
     register,
@@ -78,12 +78,6 @@ export function EditProjectDialog({
             control={control}
             errors={errors}
           />
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              Failed to update project. Please try again.
-            </p>
-          )}
 
           <DialogFooter>
             <Button
