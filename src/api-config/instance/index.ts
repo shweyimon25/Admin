@@ -2,7 +2,9 @@ import axios from "axios"
 import { getToken } from "@/lib/cookie"
 import { toast } from "@/components/ui/toast"
 
-export const BASE_URL = "http://localhost:3030/api/admin/v1"
+export const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ??
+  "http://localhost:3030/api/admin/v1"
 
 export const apiInstance = axios.create({
   baseURL: BASE_URL,
