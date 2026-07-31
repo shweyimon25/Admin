@@ -6,12 +6,12 @@ import {
   FolderKanban,
   ChevronRight,
   Settings,
-  HelpCircle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AppLogo } from "@/components/app-logo"
 import { Separator } from "@/components/ui/separator"
 import { SidebarUserMenu } from "@/components/sidebar-user-menu"
+import { useProfile } from "@/api-config/queries/auth.queries"
 
 const generalNav = [
   { title: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -25,13 +25,14 @@ const projectManagementNav = [
 
 const otherNav = [
   { title: "Settings", href: "/settings", icon: Settings },
-  { title: "Help Center", href: "/help", icon: HelpCircle },
 ]
 
 const allNav = [...generalNav, ...projectManagementNav, ...otherNav]
 
 export function AppSidebar({ collapsed = false, onNavigateClick }: { collapsed?: boolean; onNavigateClick?: () => void }) {
   const location = useLocation()
+  const { data: profile } = useProfile()
+  const roleName = profile?.role?.name
 
   const isActive = (href: string) => {
     if (href === "/") return location.pathname === "/"
@@ -109,7 +110,9 @@ export function AppSidebar({ collapsed = false, onNavigateClick }: { collapsed?:
           <span className="truncate font-semibold text-foreground text-sm leading-tight">
             PMO Project Portfolio
           </span>
-          <span className="truncate text-xs text-muted-foreground">Project Management Office</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {roleName || "Project Management Office"}
+          </span>
         </div>
       </div>
 

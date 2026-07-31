@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import type { Deliverable } from "@/api-config/types"
-import { parseDate, toDateInputValue } from "@/lib/format-date"
+import { parseDate, toDateInputValue, formatDate } from "@/lib/format-date"
 
 export const DELIVERABLE_STATUS = [
   "OPEN",
@@ -86,7 +86,7 @@ export function deliverableToFormValues(
 export function formValuesToPayload(values: DeliverableFormValues) {
   return {
     deliverable: values.deliverable,
-    tac: toDateInputValue(values.tac) || values.tac,
+    tac: formatDate(values.tac),
     projectId: values.projectId,
     completedPercentage: values.completedPercentage,
     status: values.status,

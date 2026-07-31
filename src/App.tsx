@@ -8,7 +8,6 @@ import { UsersPage } from "@/pages/users"
 import { RolesPage } from "@/pages/roles"
 import { ProjectsPage } from "@/pages/projects"
 import { AuthLoginPage } from "@/pages/auth/login"
-import { HelpPage } from "@/pages/help"
 import { SettingsProfilePage } from "@/pages/settings/profile"
 import { SettingsAppearancePage } from "@/pages/settings/appearance"
 
@@ -28,7 +27,6 @@ function App() {
             <Route path="users" element={<UsersPage />} />
             <Route path="roles" element={<RolesPage />} />
             <Route path="projects" element={<ProjectsPage />} />
-            <Route path="help" element={<HelpPage />} />
             <Route path="settings" element={<SettingsLayout />}>
               <Route index element={<SettingsProfilePage />} />
               <Route path="appearance" element={<SettingsAppearancePage />} />

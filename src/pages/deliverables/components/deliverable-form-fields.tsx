@@ -2,6 +2,7 @@ import type { Control, FieldErrors, UseFormRegister } from "react-hook-form"
 import { Controller } from "react-hook-form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   Select,
   SelectContent,
@@ -48,11 +49,19 @@ export function DeliverableFormFields({
 
       <div className="space-y-2 sm:col-span-2">
         <Label htmlFor={`${idPrefix}-tac`}>TAC</Label>
-        <Input
-          id={`${idPrefix}-tac`}
-          type="date"
-          className={cn(errors.tac && "border-danger")}
-          {...register("tac")}
+        <Controller
+          name="tac"
+          control={control}
+          render={({ field }) => (
+            <DatePicker
+              id={`${idPrefix}-tac`}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="Select TAC date"
+              className={cn(errors.tac && "border-danger")}
+            />
+          )}
         />
         {errors.tac && (
           <p className="text-sm text-danger">{errors.tac.message}</p>

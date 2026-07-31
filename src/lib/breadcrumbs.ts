@@ -7,7 +7,6 @@ const ROUTE_LABELS: Record<string, string> = {
   users: "Users",
   roles: "Roles",
   projects: "Projects",
-  help: "Help Center",
   settings: "Settings",
   appearance: "Appearance",
 }

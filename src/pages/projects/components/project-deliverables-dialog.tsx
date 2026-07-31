@@ -5,6 +5,7 @@ import { Check, Loader2, Pencil, Plus, X } from "lucide-react"
 import type { Deliverable, Project } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -388,14 +389,22 @@ export function ProjectDeliverablesDialog({
 
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="project-deliverable-tac">TAC</Label>
-                      <Input
-                        id="project-deliverable-tac"
-                        type="date"
-                        className={cn(
-                          "bg-background",
-                          errors.tac && "border-danger"
+                      <Controller
+                        name="tac"
+                        control={control}
+                        render={({ field }) => (
+                          <DatePicker
+                            id="project-deliverable-tac"
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            placeholder="Select TAC date"
+                            className={cn(
+                              "bg-background",
+                              errors.tac && "border-danger"
+                            )}
+                          />
                         )}
-                        {...register("tac")}
                       />
                       {errors.tac && (
                         <p className="text-sm text-danger">

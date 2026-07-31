@@ -44,7 +44,7 @@ export function AuthLoginPage() {
               <span className="text-xs font-medium">PMO Project Portfolio</span>
             </div>
             <div className="max-w-lg space-y-3">
-              <h2 className="text-4xl font-semibold leading-tight tracking-tight">
+              <h2 className="text-4xl font-semibold text-white/90">
                 Manage projects with clarity and confidence
               </h2>
               <p className="text-sm leading-relaxed text-white/75">
