@@ -20,7 +20,7 @@ interface ProjectColumnActions {
   onView: (project: Project) => void;
   onEdit?: (project: Project) => void;
   canEditProject?: (project: Project) => boolean;
-  onViewDeliverables: (project: Project) => void;
+  onViewTasks: (project: Project) => void;
 }
 
 function getStatusStyle(status: string) {
@@ -205,10 +205,10 @@ export function getProjectColumns(
                 </DropdownMenuItem>
               )}
             <DropdownMenuItem
-              onClick={() => actions?.onViewDeliverables(row.original)}
+              onClick={() => actions?.onViewTasks(row.original)}
             >
               <Package className="h-4 w-4" />
-              Deliverables
+              Tasks
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

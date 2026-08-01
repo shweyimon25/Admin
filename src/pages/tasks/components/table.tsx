@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Package, SlidersHorizontal } from "lucide-react"
-import type { Deliverable, DeliverableListParams } from "@/api-config/types"
+import type { Task, TaskListParams } from "@/api-config/types"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,24 +15,24 @@ import {
   DataTableFilterPanel,
   FilterField,
 } from "@/components/data-table"
-import { useDeliverables } from "@/api-config/queries/deliverables.queries"
+import { useTasks } from "@/api-config/queries/tasks.queries"
 import { useProjectOptions } from "@/api-config/queries/projects.queries"
-import { getDeliverableColumns } from "@/pages/deliverables/components/table-columns"
-import { CreateDeliverableDialog } from "@/pages/deliverables/components/create-dialog"
-import { EditDeliverableDialog } from "@/pages/deliverables/components/edit-dialog"
-import { ViewDeliverableDialog } from "@/pages/deliverables/components/view-dialog"
-import { DeleteDeliverableDialog } from "@/pages/deliverables/components/delete-dialog"
+import { getTaskColumns } from "@/pages/tasks/components/table-columns"
+import { CreateTaskDialog } from "@/pages/tasks/components/create-dialog"
+import { EditTaskDialog } from "@/pages/tasks/components/edit-dialog"
+import { ViewTaskDialog } from "@/pages/tasks/components/view-dialog"
+import { DeleteTaskDialog } from "@/pages/tasks/components/delete-dialog"
 import { STATUS_FILTER_OPTIONS } from "@/pages/projects/schema/project.constants"
 import { cn } from "@/lib/utils"
 
 const EMPTY_FILTERS = {
-  deliverable: "",
+  name: "",
   tac: "",
   projectId: "all",
   status: "all",
 }
 
-export function DeliverablesTable() {
+export function TasksTable() {
   const [showFilters, setShowFilters] = useState(true)
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS)
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS)
@@ -41,13 +41,13 @@ export function DeliverablesTable() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [viewingDeliverable, setViewingDeliverable] =
-    useState<Deliverable | null>(null)
-  const [editingDeliverable, setEditingDeliverable] = useState<Deliverable | null>(
+  const [viewingTask, setViewingTask] =
+    useState<Task | null>(null)
+  const [editingTask, setEditingTask] = useState<Task | null>(
     null
   )
-  const [deletingDeliverable, setDeletingDeliverable] =
-    useState<Deliverable | null>(null)
+  const [deletingTask, setDeletingTask] =
+    useState<Task | null>(null)
 
   const { data: projects = [] } = useProjectOptions()
 
@@ -55,19 +55,19 @@ export function DeliverablesTable() {
     setPagination((prev) => ({ ...prev, pageIndex: 0 }))
   }, [appliedFilters])
 
-  const queryParams: DeliverableListParams = {
+  const queryParams: TaskListParams = {
     page: pagination.pageIndex + 1,
     perPage: pagination.pageSize,
-    deliverable: appliedFilters.deliverable || undefined,
+    name: appliedFilters.name || undefined,
     tac: appliedFilters.tac || undefined,
     projectId:
       appliedFilters.projectId !== "all" ? appliedFilters.projectId : undefined,
     status: appliedFilters.status !== "all" ? appliedFilters.status : undefined,
   }
 
-  const { data, isLoading, isError, error } = useDeliverables(queryParams)
+  const { data, isLoading, isError, error } = useTasks(queryParams)
 
-  const deliverables = data?.data ?? []
+  const tasks = data?.data ?? []
   const meta = data?.meta
 
   const updateDraft = (key: keyof typeof EMPTY_FILTERS, value: string) => {
@@ -88,18 +88,18 @@ export function DeliverablesTable() {
     setCreateDialogOpen(true)
   }
 
-  const handleView = (deliverable: Deliverable) => {
-    setViewingDeliverable(deliverable)
+  const handleView = (task: Task) => {
+    setViewingTask(task)
     setViewDialogOpen(true)
   }
 
-  const handleEdit = (deliverable: Deliverable) => {
-    setEditingDeliverable(deliverable)
+  const handleEdit = (task: Task) => {
+    setEditingTask(task)
     setEditDialogOpen(true)
   }
 
-  const handleDelete = (deliverable: Deliverable) => {
-    setDeletingDeliverable(deliverable)
+  const handleDelete = (task: Task) => {
+    setDeletingTask(task)
     setDeleteDialogOpen(true)
   }
 
@@ -116,7 +116,7 @@ export function DeliverablesTable() {
         </Button>
         <Button className="h-10 gap-2" onClick={handleCreate}>
           <Package className="h-4 w-4" />
-          Add Deliverable
+          Add Task
         </Button>
       </div>
 
@@ -131,12 +131,12 @@ export function DeliverablesTable() {
             </>
           }
         >
-          <FilterField label="Deliverable">
+          <FilterField label="Task">
             <Input
-              placeholder="Enter deliverable"
+              placeholder="Enter task"
               className="h-10 bg-background"
-              value={draftFilters.deliverable}
-              onChange={(e) => updateDraft("deliverable", e.target.value)}
+              value={draftFilters.name}
+              onChange={(e) => updateDraft("name", e.target.value)}
             />
           </FilterField>
 
@@ -191,7 +191,7 @@ export function DeliverablesTable() {
       {isError ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-8 text-center">
           <p className="text-sm font-medium text-destructive">
-            Failed to load deliverables
+            Failed to load tasks
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {error instanceof Error ? error.message : "Something went wrong."}
@@ -199,42 +199,42 @@ export function DeliverablesTable() {
         </div>
       ) : (
         <DataTable
-          columns={getDeliverableColumns(pagination.pageIndex, pagination.pageSize, {
+          columns={getTaskColumns(pagination.pageIndex, pagination.pageSize, {
             onView: handleView,
             onEdit: handleEdit,
             onDelete: handleDelete,
           })}
-          data={deliverables}
+          data={tasks}
           isLoading={isLoading}
           pageCount={meta?.totalPages ?? 0}
           totalCount={meta?.totalCount ?? 0}
           pagination={pagination}
           onPaginationChange={setPagination}
-          emptyMessage="No deliverables found."
+          emptyMessage="No tasks found."
         />
       )}
 
-      <CreateDeliverableDialog
+      <CreateTaskDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
       />
 
-      <ViewDeliverableDialog
+      <ViewTaskDialog
         open={viewDialogOpen}
         onOpenChange={setViewDialogOpen}
-        deliverable={viewingDeliverable}
+        task={viewingTask}
       />
 
-      <EditDeliverableDialog
+      <EditTaskDialog
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
-        deliverable={editingDeliverable}
+        task={editingTask}
       />
 
-      <DeleteDeliverableDialog
+      <DeleteTaskDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        deliverable={deletingDeliverable}
+        task={deletingTask}
       />
     </div>
   )

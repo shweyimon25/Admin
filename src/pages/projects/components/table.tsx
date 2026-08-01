@@ -24,7 +24,7 @@ import { getProjectColumns } from "@/pages/projects/components/table-columns"
 import { CreateProjectDialog } from "@/pages/projects/components/create-dialog"
 import { EditProjectDialog } from "@/pages/projects/components/edit-dialog"
 import { ViewProjectDialog } from "@/pages/projects/components/view-dialog"
-import { ProjectDeliverablesDialog } from "@/pages/projects/components/project-deliverables-dialog"
+import { ProjectTasksDialog } from "@/pages/projects/components/project-tasks-dialog"
 import {
   EMPTY_PROJECT_FILTERS,
   STAGE_FILTER_OPTIONS,
@@ -68,7 +68,7 @@ export function ProjectsTable() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [deliverablesDialogOpen, setDeliverablesDialogOpen] = useState(false)
+  const [tasksDialogOpen, setTasksDialogOpen] = useState(false)
   const [viewingProject, setViewingProject] = useState<Project | null>(null)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
@@ -129,9 +129,9 @@ export function ProjectsTable() {
     setEditDialogOpen(true)
   }
 
-  const handleViewDeliverables = (project: Project) => {
+  const handleViewTasks = (project: Project) => {
     setSelectedProject(project)
-    setDeliverablesDialogOpen(true)
+    setTasksDialogOpen(true)
   }
 
   return (
@@ -307,7 +307,7 @@ export function ProjectsTable() {
               onView: handleView,
               onEdit: handleEdit,
               canEditProject,
-              onViewDeliverables: handleViewDeliverables,
+              onViewTasks: handleViewTasks,
             },
             userNameById
           )}
@@ -340,9 +340,9 @@ export function ProjectsTable() {
         project={editingProject}
       />
 
-      <ProjectDeliverablesDialog
-        open={deliverablesDialogOpen}
-        onOpenChange={setDeliverablesDialogOpen}
+      <ProjectTasksDialog
+        open={tasksDialogOpen}
+        onOpenChange={setTasksDialogOpen}
         project={selectedProject}
       />
     </div>

@@ -118,7 +118,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   <div>
                     <p className="text-sm font-medium">{toastItem.title}</p>
                     {toastItem.description && (
-                      <p className="mt-1 text-sm opacity-90">
+                      <p className="mt-1 whitespace-pre-line text-sm opacity-90">
                         {toastItem.description}
                       </p>
                     )}

@@ -1,9 +1,9 @@
 import { z } from "zod"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
-import type { Deliverable } from "@/api-config/types"
+import type { Task } from "@/api-config/types"
 import { parseDate, toDateInputValue, formatDate } from "@/lib/format-date"
 
-export const DELIVERABLE_STATUS = [
+export const TASK_STATUS = [
   "OPEN",
   "ON_TRACK",
   "INDICATION_OF_DELAY",
@@ -11,14 +11,14 @@ export const DELIVERABLE_STATUS = [
   "COMPLETED",
 ] as const
 
-export type DeliverableStatus = (typeof DELIVERABLE_STATUS)[number]
+export type TaskStatus = (typeof TASK_STATUS)[number]
 
-export const DELIVERABLE_STATUS_OPTIONS = DELIVERABLE_STATUS.map((value) => ({
+export const TASK_STATUS_OPTIONS = TASK_STATUS.map((value) => ({
   label: formatEnumLabel(value),
   value,
 }))
 
-export function getDeliverableStatusStyle(status: string) {
+export function getTaskStatusStyle(status: string) {
   switch (status.toUpperCase()) {
     case "OPEN":
       return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600"
@@ -35,8 +35,8 @@ export function getDeliverableStatusStyle(status: string) {
   }
 }
 
-export const deliverableSchema = z.object({
-  deliverable: z.string().min(1, "Deliverable is required"),
+export const taskSchema = z.object({
+  name: z.string().min(1, "Task is required"),
   tac: z
     .string()
     .min(1, "TAC date is required")
@@ -49,43 +49,43 @@ export const deliverableSchema = z.object({
     .min(0, "Minimum is 0%")
     .max(100, "Maximum is 100%"),
   status: z.enum(
-    DELIVERABLE_STATUS as unknown as [DeliverableStatus, ...DeliverableStatus[]],
+    TASK_STATUS as unknown as [TaskStatus, ...TaskStatus[]],
     { message: "Status is required" }
   ),
 })
 
-export type DeliverableFormValues = z.infer<typeof deliverableSchema>
+export type TaskFormValues = z.infer<typeof taskSchema>
 
-export const defaultDeliverableFormValues: DeliverableFormValues = {
-  deliverable: "",
+export const defaultTaskFormValues: TaskFormValues = {
+  name: "",
   tac: "",
   projectId: 0,
   completedPercentage: 0,
   status: "ON_TRACK",
 }
 
-function parseDeliverableStatus(value: string): DeliverableFormValues["status"] {
+function parseTaskStatus(value: string): TaskFormValues["status"] {
   const normalized = value.trim().toUpperCase()
-  return DELIVERABLE_STATUS.includes(normalized as DeliverableStatus)
-    ? (normalized as DeliverableFormValues["status"])
+  return TASK_STATUS.includes(normalized as TaskStatus)
+    ? (normalized as TaskFormValues["status"])
     : "ON_TRACK"
 }
 
-export function deliverableToFormValues(
-  deliverable: Deliverable
-): DeliverableFormValues {
+export function taskToFormValues(
+  task: Task
+): TaskFormValues {
   return {
-    deliverable: deliverable.deliverable,
-    tac: toDateInputValue(deliverable.tac),
-    projectId: deliverable.projectId,
-    completedPercentage: deliverable.completedPercentage,
-    status: parseDeliverableStatus(deliverable.status),
+    name: task.name,
+    tac: toDateInputValue(task.tac),
+    projectId: task.projectId,
+    completedPercentage: task.completedPercentage,
+    status: parseTaskStatus(task.status),
   }
 }
 
-export function formValuesToPayload(values: DeliverableFormValues) {
+export function formValuesToPayload(values: TaskFormValues) {
   return {
-    deliverable: values.deliverable,
+    name: values.name,
     tac: formatDate(values.tac),
     projectId: values.projectId,
     completedPercentage: values.completedPercentage,

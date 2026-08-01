@@ -1,4 +1,4 @@
-import { FolderKanban, Loader2, Package, Shield, Users } from "lucide-react"
+import { FolderKanban, Loader2, Shield, Users } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -8,11 +8,11 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from "recharts"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useOverviewStats } from "@/api-config/queries/overview.queries"
-import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
-import { formatPercentage } from "@/lib/format-percentage"
+} from "recharts";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useOverviewStats } from "@/api-config/queries/overview.queries";
+import { formatEnumLabel } from "@/pages/projects/schema/project.constants";
+import { formatPercentage } from "@/lib/format-percentage";
 
 const STATUS_COLORS: Record<string, string> = {
   OPEN: "#94a3b8",
@@ -21,31 +21,24 @@ const STATUS_COLORS: Record<string, string> = {
   DELAYED: "#ef4444",
   COMPLETED: "#0ea5e9",
   CLOSE: "#64748b",
-}
+};
 
-const STAGE_COLORS = [
-  "#0ea5e9",
-  "#6366f1",
-  "#14b8a6",
-  "#8b5cf6",
-  "#64748b",
-]
+const STAGE_COLORS = ["#0ea5e9", "#6366f1", "#14b8a6", "#8b5cf6", "#64748b"];
 
 function toChartData(record: Record<string, number> | undefined) {
-  if (!record) return []
+  if (!record) return [];
   return Object.entries(record).map(([key, value]) => ({
     key,
     name: formatEnumLabel(key),
     value,
-  }))
+  }));
 }
 
 export function DashboardPage() {
-  const { data, isLoading, isError, error } = useOverviewStats()
+  const { data, isLoading, isError, error } = useOverviewStats();
 
-  const statusData = toChartData(data?.projects.byStatus)
-  const stageData = toChartData(data?.projects.byStage)
-  const deliverableStatusData = toChartData(data?.deliveriables.byStatus)
+  const statusData = toChartData(data?.projects.byStatus);
+  const stageData = toChartData(data?.projects.byStage);
 
   const summaryCards = [
     {
@@ -66,13 +59,7 @@ export function DashboardPage() {
       detail: `Avg progress ${formatPercentage(data?.projects.averagePercentage ?? 0)}`,
       icon: FolderKanban,
     },
-    {
-      title: "Deliverables",
-      value: data?.deliveriables.total ?? 0,
-      detail: "Across all projects",
-      icon: Package,
-    },
-  ]
+  ];
 
   return (
     <div className="space-y-8">
@@ -81,7 +68,7 @@ export function DashboardPage() {
           Dashboard
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Portfolio overview across users, roles, projects, and deliverables.
+          Portfolio overview across users, roles, and projects.
         </p>
       </div>
 
@@ -96,7 +83,7 @@ export function DashboardPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {summaryCards.map((card) => (
               <Card key={card.title} className="overflow-hidden">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -126,58 +113,6 @@ export function DashboardPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Projects by status</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Distribution across delivery statuses
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[280px]">
-                  {isLoading ? (
-                    <div className="flex h-full items-center justify-center">
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    </div>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={statusData} margin={{ left: -10, right: 8 }}>
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          className="stroke-muted"
-                        />
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fontSize: 11 }}
-                          interval={0}
-                          angle={-20}
-                          textAnchor="end"
-                          height={60}
-                        />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          cursor={{ fill: "hsl(var(--muted))" }}
-                          contentStyle={{
-                            borderRadius: "var(--radius)",
-                            border: "1px solid hsl(var(--border))",
-                            background: "hsl(var(--popover))",
-                          }}
-                        />
-                        <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                          {statusData.map((entry) => (
-                            <Cell
-                              key={entry.key}
-                              fill={STATUS_COLORS[entry.key] ?? "#94a3b8"}
-                            />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
                 <CardTitle>Projects by stage</CardTitle>
                 <p className="text-sm text-muted-foreground">
                   Where projects sit in the lifecycle
@@ -191,7 +126,10 @@ export function DashboardPage() {
                     </div>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={stageData} margin={{ left: -10, right: 8 }}>
+                      <BarChart
+                        data={stageData}
+                        margin={{ left: -10, right: 8 }}
+                      >
                         <CartesianGrid
                           strokeDasharray="3 3"
                           className="stroke-muted"
@@ -227,64 +165,64 @@ export function DashboardPage() {
                 </div>
               </CardContent>
             </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Projects by status</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  Distribution across delivery statuses
+                </p>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[280px]">
+                  {isLoading ? (
+                    <div className="flex h-full items-center justify-center">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={statusData}
+                        margin={{ left: -10, right: 8 }}
+                      >
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          className="stroke-muted"
+                        />
+                        <XAxis
+                          dataKey="name"
+                          tick={{ fontSize: 11 }}
+                          interval={0}
+                          angle={-20}
+                          textAnchor="end"
+                          height={60}
+                        />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                        <Tooltip
+                          cursor={{ fill: "hsl(var(--muted))" }}
+                          contentStyle={{
+                            borderRadius: "var(--radius)",
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--popover))",
+                          }}
+                        />
+                        <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                          {statusData.map((entry) => (
+                            <Cell
+                              key={entry.key}
+                              fill={STATUS_COLORS[entry.key] ?? "#94a3b8"}
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Deliverables by status</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Checkpoint health across the portfolio
-              </p>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[280px]">
-                {isLoading ? (
-                  <div className="flex h-full items-center justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={deliverableStatusData}
-                      margin={{ left: -10, right: 8 }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        className="stroke-muted"
-                      />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 11 }}
-                        interval={0}
-                        angle={-20}
-                        textAnchor="end"
-                        height={60}
-                      />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                      <Tooltip
-                        cursor={{ fill: "hsl(var(--muted))" }}
-                        contentStyle={{
-                          borderRadius: "var(--radius)",
-                          border: "1px solid hsl(var(--border))",
-                          background: "hsl(var(--popover))",
-                        }}
-                      />
-                      <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                        {deliverableStatusData.map((entry) => (
-                          <Cell
-                            key={entry.key}
-                            fill={STATUS_COLORS[entry.key] ?? "#94a3b8"}
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </>
       )}
     </div>
-  )
+  );
 }

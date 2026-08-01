@@ -28,15 +28,15 @@ export type {
 } from "@/api-config/services/projects.service"
 
 export type {
-  Deliverable,
-  DeliverablePayload,
-  DeliverableListParams,
-} from "@/api-config/services/deliverables.service"
+  Task,
+  TaskPayload,
+  TaskListParams,
+} from "@/api-config/services/tasks.service"
 
 export type {
   OverviewStats,
   OverviewUsers,
   OverviewRoles,
   OverviewProjects,
-  OverviewDeliverables,
+  OverviewTasks,
 } from "@/api-config/services/overview.service"

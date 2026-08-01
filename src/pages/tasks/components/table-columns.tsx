@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
-import type { Deliverable } from "@/api-config/types"
+import type { Task } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -10,22 +10,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
-import { getDeliverableStatusStyle } from "@/pages/deliverables/schema/deliverable.schema"
+import { getTaskStatusStyle } from "@/pages/tasks/schema/task.schema"
 import { formatDate } from "@/lib/format-date"
 import { formatPercentage } from "@/lib/format-percentage"
 import { cn } from "@/lib/utils"
 
-interface DeliverableColumnActions {
-  onView: (deliverable: Deliverable) => void
-  onEdit: (deliverable: Deliverable) => void
-  onDelete: (deliverable: Deliverable) => void
+interface TaskColumnActions {
+  onView: (task: Task) => void
+  onEdit: (task: Task) => void
+  onDelete: (task: Task) => void
 }
 
-export function getDeliverableColumns(
+export function getTaskColumns(
   pageIndex = 0,
   pageSize = 10,
-  actions?: DeliverableColumnActions
-): ColumnDef<Deliverable>[] {
+  actions?: TaskColumnActions
+): ColumnDef<Task>[] {
   return [
     {
       id: "no",
@@ -37,11 +37,11 @@ export function getDeliverableColumns(
       ),
     },
     {
-      accessorKey: "deliverable",
-      header: "Deliverable",
+      accessorKey: "name",
+      header: "Task",
       cell: ({ row }) => (
         <span className="font-medium text-foreground min-w-[160px]">
-          {row.original.deliverable}
+          {row.original.name}
         </span>
       ),
     },
@@ -76,7 +76,7 @@ export function getDeliverableColumns(
       cell: ({ row }) => (
         <Badge
           variant="outline"
-          className={cn("font-medium", getDeliverableStatusStyle(row.original.status))}
+          className={cn("font-medium", getTaskStatusStyle(row.original.status))}
         >
           {formatEnumLabel(row.original.status)}
         </Badge>

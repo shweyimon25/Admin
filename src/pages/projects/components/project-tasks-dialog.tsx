@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Check, Loader2, Pencil, Plus, X } from "lucide-react"
-import type { Deliverable, Project } from "@/api-config/types"
+import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react"
+import type { Task, Project } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -32,26 +32,27 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  useCreateDeliverable,
-  useDeliverables,
-  useUpdateDeliverable,
-} from "@/api-config/queries/deliverables.queries"
+  useCreateTask,
+  useTasks,
+  useUpdateTask,
+} from "@/api-config/queries/tasks.queries"
 import { useToast } from "@/components/ui/toast"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import {
-  DELIVERABLE_STATUS_OPTIONS,
-  deliverableSchema,
-  deliverableToFormValues,
+  TASK_STATUS_OPTIONS,
+  taskSchema,
+  taskToFormValues,
   formValuesToPayload,
-  getDeliverableStatusStyle,
-  type DeliverableFormValues,
-} from "@/pages/deliverables/schema/deliverable.schema"
+  getTaskStatusStyle,
+  type TaskFormValues,
+} from "@/pages/tasks/schema/task.schema"
+import { DeleteTaskDialog } from "@/pages/tasks/components/delete-dialog"
 import { formatDate } from "@/lib/format-date"
 import { formatPercentage } from "@/lib/format-percentage"
 import { usePermissions } from "@/hooks/use-permissions"
 import { cn } from "@/lib/utils"
 
-interface ProjectDeliverablesDialogProps {
+interface ProjectTasksDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   project: Project | null
@@ -59,9 +60,9 @@ interface ProjectDeliverablesDialogProps {
 
 type FormMode = "closed" | "create" | "edit"
 
-function getDefaultValues(projectId: number): DeliverableFormValues {
+function getDefaultValues(projectId: number): TaskFormValues {
   return {
-    deliverable: "",
+    name: "",
     tac: "",
     projectId,
     completedPercentage: 0,
@@ -69,32 +70,35 @@ function getDefaultValues(projectId: number): DeliverableFormValues {
   }
 }
 
-export function ProjectDeliverablesDialog({
+export function ProjectTasksDialog({
   open,
   onOpenChange,
   project,
-}: ProjectDeliverablesDialogProps) {
+}: ProjectTasksDialogProps) {
   const toast = useToast()
   const { canEditProject } = usePermissions()
-  const canManageDeliverables = project ? canEditProject(project) : false
+  const canManageTasks = project ? canEditProject(project) : false
   const [formMode, setFormMode] = useState<FormMode>("closed")
-  const [editingDeliverable, setEditingDeliverable] =
-    useState<Deliverable | null>(null)
+  const [editingTask, setEditingTask] =
+    useState<Task | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deletingTask, setDeletingTask] =
+    useState<Task | null>(null)
 
-  const { data, isLoading, isError, error } = useDeliverables(
+  const { data, isLoading, isError, error } = useTasks(
     project ? { projectId: project.id } : {},
     { enabled: open && !!project }
   )
 
   const {
-    mutate: createDeliverable,
+    mutate: createTask,
     isPending: isCreating,
-  } = useCreateDeliverable()
+  } = useCreateTask()
 
   const {
-    mutate: updateDeliverable,
+    mutate: updateTask,
     isPending: isUpdating,
-  } = useUpdateDeliverable()
+  } = useUpdateTask()
 
   const isPending = isCreating || isUpdating
 
@@ -104,15 +108,15 @@ export function ProjectDeliverablesDialog({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<DeliverableFormValues>({
-    resolver: zodResolver(deliverableSchema),
+  } = useForm<TaskFormValues>({
+    resolver: zodResolver(taskSchema),
     defaultValues: getDefaultValues(project?.id ?? 0),
   })
 
   useEffect(() => {
     if (!open) {
       setFormMode("closed")
-      setEditingDeliverable(null)
+      setEditingTask(null)
       return
     }
 
@@ -121,45 +125,58 @@ export function ProjectDeliverablesDialog({
     }
   }, [open, project, reset])
 
-  const deliverables = Array.isArray(data) ? data : (data?.data ?? [])
+  const tasks = Array.isArray(data) ? data : (data?.data ?? [])
+  const hasLoadedTasks = open && !isLoading && data !== undefined
   const projectProgress =
-    deliverables[0]?.project?.totalPercentage ?? project?.totalPercentage ?? 0
+    tasks.length > 0
+      ? (tasks[0]?.project?.totalPercentage ??
+        tasks.reduce((sum, task) => sum + (task.completedPercentage ?? 0), 0) /
+          tasks.length)
+      : hasLoadedTasks
+        ? 0
+        : (project?.totalPercentage ?? 0)
 
   const closeForm = () => {
     setFormMode("closed")
-    setEditingDeliverable(null)
+    setEditingTask(null)
     if (project) {
       reset(getDefaultValues(project.id))
     }
   }
 
   const openCreateForm = () => {
-    if (!project || !canManageDeliverables) return
-    setEditingDeliverable(null)
+    if (!project || !canManageTasks) return
+    setEditingTask(null)
     reset(getDefaultValues(project.id))
     setFormMode("create")
   }
 
-  const openEditForm = (deliverable: Deliverable) => {
-    if (!project || !canManageDeliverables) return
-    setEditingDeliverable(deliverable)
-    reset(deliverableToFormValues(deliverable))
+  const openEditForm = (task: Task) => {
+    if (!project || !canManageTasks) return
+    setEditingTask(task)
+    reset(taskToFormValues(task))
     setFormMode("edit")
   }
 
-  const onSubmit = (values: DeliverableFormValues) => {
+  const openDeleteDialog = (task: Task) => {
+    if (!canManageTasks) return
+    setDeletingTask(task)
+    setDeleteDialogOpen(true)
+  }
+
+  const onSubmit = (values: TaskFormValues) => {
     if (!project) return
 
     const payload = formValuesToPayload({ ...values, projectId: project.id })
 
-    if (formMode === "edit" && editingDeliverable) {
-      updateDeliverable(
-        { id: editingDeliverable.id, payload },
+    if (formMode === "edit" && editingTask) {
+      updateTask(
+        { id: editingTask.id, payload },
         {
           onSuccess: () => {
             toast.success({
-              title: "Deliverable updated",
-              description: `"${values.deliverable}" has been saved.`,
+              title: "Task updated",
+              description: `"${values.name}" has been saved.`,
             })
             closeForm()
           },
@@ -168,11 +185,11 @@ export function ProjectDeliverablesDialog({
       return
     }
 
-    createDeliverable(payload, {
+    createTask(payload, {
       onSuccess: () => {
         toast.success({
-          title: "Deliverable created",
-          description: `"${values.deliverable}" has been added.`,
+          title: "Task created",
+          description: `"${values.name}" has been added.`,
         })
         closeForm()
       },
@@ -182,21 +199,22 @@ export function ProjectDeliverablesDialog({
   const isFormOpen = formMode !== "closed"
 
   return (
+    <>
     <Dialog
       open={open}
       onOpenChange={(next) => {
         if (!next) {
           setFormMode("closed")
-          setEditingDeliverable(null)
+          setEditingTask(null)
         }
         onOpenChange(next)
       }}
     >
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Deliverables</DialogTitle>
+          <DialogTitle>Tasks</DialogTitle>
           <DialogDescription>
-            Deliverables for{" "}
+            Tasks for{" "}
             <span className="font-medium text-foreground">{project?.name}</span>
             {project?.code ? ` (${project.code})` : ""}.
           </DialogDescription>
@@ -231,7 +249,7 @@ export function ProjectDeliverablesDialog({
           ) : isError ? (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-8 text-center">
               <p className="text-sm font-medium text-destructive">
-                Failed to load deliverables
+                Failed to load tasks
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {error instanceof Error
@@ -239,40 +257,34 @@ export function ProjectDeliverablesDialog({
                   : "Something went wrong."}
               </p>
             </div>
-          ) : deliverables.length > 0 ? (
+          ) : tasks.length > 0 ? (
             <div className="max-h-[50vh] overflow-auto rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted hover:bg-muted">
                     <TableHead className="w-14">No</TableHead>
-                    <TableHead>Deliverable</TableHead>
+                    <TableHead>Task</TableHead>
                     <TableHead>TAC</TableHead>
                     <TableHead>Completed</TableHead>
                     <TableHead>Status</TableHead>
-                    {canManageDeliverables && <TableHead className="w-12" />}
+                    {canManageTasks && (
+                      <TableHead className="w-24 text-right">Actions</TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {deliverables.map((item, index) => {
+                  {tasks.map((item, index) => {
                     const isActive =
-                      formMode === "edit" && editingDeliverable?.id === item.id
+                      formMode === "edit" && editingTask?.id === item.id
 
                     return (
                       <TableRow
                         key={item.id}
-                        onClick={
-                          canManageDeliverables
-                            ? () => openEditForm(item)
-                            : undefined
-                        }
-                        className={cn(
-                          canManageDeliverables && "cursor-pointer transition-colors",
-                          isActive && "bg-primary/5 hover:bg-primary/5"
-                        )}
+                        className={cn(isActive && "bg-primary/5 hover:bg-primary/5")}
                       >
                         <TableCell className="font-medium">{index + 1}</TableCell>
                         <TableCell className="font-medium">
-                          {item.deliverable}
+                          {item.name}
                         </TableCell>
                         <TableCell className="text-muted-foreground whitespace-nowrap">
                           {formatDate(item.tac)}
@@ -285,24 +297,40 @@ export function ProjectDeliverablesDialog({
                             variant="outline"
                             className={cn(
                               "font-medium",
-                            getDeliverableStatusStyle(item.status)
+                              getTaskStatusStyle(item.status)
                             )}
                           >
                             {formatEnumLabel(item.status)}
                           </Badge>
                         </TableCell>
-                        {canManageDeliverables && (
+                        {canManageTasks && (
                           <TableCell>
-                            <span
-                              className={cn(
-                                "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors",
-                                isActive
-                                  ? "bg-primary text-primary-foreground"
-                                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                              )}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </span>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className={cn(
+                                  "h-8 w-8",
+                                  isActive &&
+                                    "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                                )}
+                                onClick={() => openEditForm(item)}
+                                aria-label={`Edit ${item.name}`}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => openDeleteDialog(item)}
+                                aria-label={`Delete ${item.name}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           </TableCell>
                         )}
                       </TableRow>
@@ -313,7 +341,7 @@ export function ProjectDeliverablesDialog({
             </div>
           ) : null}
 
-          {!isLoading && !isError && canManageDeliverables && (
+          {!isLoading && !isError && canManageTasks && (
             <div
               className={cn(
                 "overflow-hidden rounded-xl border transition-all duration-300 ease-out",
@@ -331,7 +359,7 @@ export function ProjectDeliverablesDialog({
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <Plus className="h-4 w-4" />
                   </span>
-                  Add new deliverable
+                  Add new task
                 </button>
               ) : (
                 <form
@@ -343,12 +371,12 @@ export function ProjectDeliverablesDialog({
                     <div>
                       <p className="text-sm font-semibold text-foreground">
                         {formMode === "edit"
-                          ? "Edit deliverable"
-                          : "New deliverable"}
+                          ? "Edit task"
+                          : "New task"}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {formMode === "edit"
-                          ? `Updating “${editingDeliverable?.deliverable}”`
+                          ? `Updating “${editingTask?.name}”`
                           : `Linked to ${project?.name}`}
                       </p>
                     </div>
@@ -367,34 +395,34 @@ export function ProjectDeliverablesDialog({
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="project-deliverable-name">
-                        Deliverable
+                      <Label htmlFor="project-task-name">
+                        Task
                       </Label>
                       <Input
-                        id="project-deliverable-name"
+                        id="project-task-name"
                         placeholder="UAT completion - final"
                         className={cn(
                           "bg-background",
-                          errors.deliverable && "border-danger"
+                          errors.name && "border-danger"
                         )}
                         autoFocus
-                        {...register("deliverable")}
+                        {...register("name")}
                       />
-                      {errors.deliverable && (
+                      {errors.name && (
                         <p className="text-sm text-danger">
-                          {errors.deliverable.message}
+                          {errors.name.message}
                         </p>
                       )}
                     </div>
 
                     <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="project-deliverable-tac">TAC</Label>
+                      <Label htmlFor="project-task-tac">TAC</Label>
                       <Controller
                         name="tac"
                         control={control}
                         render={({ field }) => (
                           <DatePicker
-                            id="project-deliverable-tac"
+                            id="project-task-tac"
                             value={field.value}
                             onChange={field.onChange}
                             onBlur={field.onBlur}
@@ -414,11 +442,11 @@ export function ProjectDeliverablesDialog({
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="project-deliverable-percent">
+                      <Label htmlFor="project-task-percent">
                         Completed %
                       </Label>
                       <Input
-                        id="project-deliverable-percent"
+                        id="project-task-percent"
                         type="number"
                         min={0}
                         max={100}
@@ -445,7 +473,7 @@ export function ProjectDeliverablesDialog({
                         control={control}
                         render={({ field }) => (
                           <Select
-                            key={`status-${editingDeliverable?.id ?? "new"}-${field.value}`}
+                            key={`status-${editingTask?.id ?? "new"}-${field.value}`}
                             value={field.value}
                             onValueChange={field.onChange}
                           >
@@ -458,7 +486,7 @@ export function ProjectDeliverablesDialog({
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
-                              {DELIVERABLE_STATUS_OPTIONS.map((option) => (
+                              {TASK_STATUS_OPTIONS.map((option) => (
                                 <SelectItem
                                   key={option.value}
                                   value={option.value}
@@ -505,7 +533,7 @@ export function ProjectDeliverablesDialog({
                       ) : (
                         <>
                           <Plus className="h-4 w-4" />
-                          Create deliverable
+                          Create task
                         </>
                       )}
                     </Button>
@@ -527,5 +555,24 @@ export function ProjectDeliverablesDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+      <DeleteTaskDialog
+        open={deleteDialogOpen}
+        onOpenChange={(next) => {
+          setDeleteDialogOpen(next)
+          if (!next) setDeletingTask(null)
+        }}
+        task={deletingTask}
+        onDeleted={() => {
+          if (
+            editingTask &&
+            deletingTask &&
+            editingTask.id === deletingTask.id
+          ) {
+            closeForm()
+          }
+        }}
+      />
+    </>
   )
 }

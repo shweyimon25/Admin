@@ -1,4 +1,4 @@
-import type { Deliverable } from "@/api-config/types"
+import type { Task } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,50 +11,50 @@ import {
 } from "@/components/ui/dialog"
 import { ViewDetailGrid, ViewDetailItem } from "@/components/view-detail"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
-import { getDeliverableStatusStyle } from "@/pages/deliverables/schema/deliverable.schema"
+import { getTaskStatusStyle } from "@/pages/tasks/schema/task.schema"
 import { formatDate } from "@/lib/format-date"
 import { formatPercentage } from "@/lib/format-percentage"
 import { cn } from "@/lib/utils"
 
-interface ViewDeliverableDialogProps {
+interface ViewTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  deliverable: Deliverable | null
+  task: Task | null
 }
 
-export function ViewDeliverableDialog({
+export function ViewTaskDialog({
   open,
   onOpenChange,
-  deliverable,
-}: ViewDeliverableDialogProps) {
+  task,
+}: ViewTaskDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader className="mb-3">
-          <DialogTitle>Deliverable Details</DialogTitle>
+          <DialogTitle>Task Details</DialogTitle>
           <DialogDescription>
-            Details for this deliverable.
+            Details for this task.
           </DialogDescription>
         </DialogHeader>
 
-        {deliverable && (
+        {task && (
           <ViewDetailGrid>
             <ViewDetailItem
-              label="Deliverable"
-              value={deliverable.deliverable}
+              label="Task"
+              value={task.name}
               fullWidth
             />
             <ViewDetailItem
               label="TAC"
-              value={formatDate(deliverable.tac)}
+              value={formatDate(task.tac)}
             />
             <ViewDetailItem
               label="Completed"
-              value={formatPercentage(deliverable.completedPercentage)}
+              value={formatPercentage(task.completedPercentage)}
             />
             <ViewDetailItem
               label="Project"
-              value={deliverable.project?.name}
+              value={task.project?.name}
               fullWidth
             />
             <ViewDetailItem
@@ -64,20 +64,20 @@ export function ViewDeliverableDialog({
                   variant="outline"
                   className={cn(
                     "font-medium",
-                    getDeliverableStatusStyle(deliverable.status)
+                    getTaskStatusStyle(task.status)
                   )}
                 >
-                  {formatEnumLabel(deliverable.status)}
+                  {formatEnumLabel(task.status)}
                 </Badge>
               }
             />
             <ViewDetailItem
               label="Created"
-              value={formatDate(deliverable.createdAt)}
+              value={formatDate(task.createdAt)}
             />
             <ViewDetailItem
               label="Updated"
-              value={formatDate(deliverable.updatedAt)}
+              value={formatDate(task.updatedAt)}
             />
           </ViewDetailGrid>
         )}

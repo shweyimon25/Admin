@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { AppLogo } from "@/components/app-logo";
 
 export function LoginForm() {
-  const { mutate: signIn, isPending, error } = useSignIn();
+  const { mutate: signIn, isPending } = useSignIn();
 
   const {
     control,
@@ -105,14 +105,6 @@ export function LoginForm() {
               </label>
             )}
           />
-
-          {error && (
-            <p className="rounded-lg border border-danger/20 bg-danger/10 px-3 py-2.5 text-sm text-danger">
-              {error.message.includes("401") || error.message.includes("400")
-                ? "Invalid email or password."
-                : "Something went wrong. Please try again."}
-            </p>
-          )}
 
           <Button
             className="h-11 w-full text-base shadow-md"

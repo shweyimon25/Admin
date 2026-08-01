@@ -18,7 +18,7 @@ export interface OverviewProjects {
   byStage: Record<string, number>
 }
 
-export interface OverviewDeliverables {
+export interface OverviewTasks {
   total: number
   byStatus: Record<string, number>
 }
@@ -27,7 +27,7 @@ export interface OverviewStats {
   users: OverviewUsers
   roles: OverviewRoles
   projects: OverviewProjects
-  deliveriables: OverviewDeliverables
+  tasks: OverviewTasks
 }
 
 export const overviewService = {

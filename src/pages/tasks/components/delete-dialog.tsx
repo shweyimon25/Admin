@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import type { Deliverable } from "@/api-config/types"
+import type { Task } from "@/api-config/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -9,32 +9,35 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useDeleteDeliverable } from "@/api-config/queries/deliverables.queries"
+import { useDeleteTask } from "@/api-config/queries/tasks.queries"
 import { useToast } from "@/components/ui/toast"
 
-interface DeleteDeliverableDialogProps {
+interface DeleteTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  deliverable: Deliverable | null
+  task: Task | null
+  onDeleted?: () => void
 }
 
-export function DeleteDeliverableDialog({
+export function DeleteTaskDialog({
   open,
   onOpenChange,
-  deliverable,
-}: DeleteDeliverableDialogProps) {
-  const { mutate: deleteDeliverable, isPending } = useDeleteDeliverable()
+  task,
+  onDeleted,
+}: DeleteTaskDialogProps) {
+  const { mutate: deleteTask, isPending } = useDeleteTask()
   const toast = useToast()
 
   const handleDelete = () => {
-    if (!deliverable) return
+    if (!task) return
 
-    deleteDeliverable(deliverable.id, {
+    deleteTask(task.id, {
       onSuccess: () => {
         toast.success({
-          title: "Deliverable deleted",
-          description: `"${deliverable.deliverable}" has been removed.`,
+          title: "Task deleted",
+          description: `"${task.name}" has been removed.`,
         })
+        onDeleted?.()
         onOpenChange(false)
       },
     })
@@ -44,11 +47,11 @@ export function DeleteDeliverableDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete Deliverable</DialogTitle>
+          <DialogTitle>Delete Task</DialogTitle>
           <DialogDescription>
             Are you sure you want to delete{" "}
             <span className="font-medium text-foreground">
-              {deliverable?.deliverable}
+              {task?.name}
             </span>
             ? This action cannot be undone.
           </DialogDescription>
@@ -67,7 +70,7 @@ export function DeleteDeliverableDialog({
             type="button"
             variant="destructive"
             onClick={handleDelete}
-            disabled={isPending || !deliverable}
+            disabled={isPending || !task}
           >
             {isPending ? (
               <>
@@ -75,7 +78,7 @@ export function DeleteDeliverableDialog({
                 Deleting...
               </>
             ) : (
-              "Delete deliverable"
+              "Delete task"
             )}
           </Button>
         </DialogFooter>

@@ -1,12 +1,13 @@
-import { Briefcase, LayoutDashboard, ShieldCheck } from "lucide-react"
-import { AppLogo } from "@/components/app-logo"
-import { LoginForm } from "@/pages/auth/components/login-form"
+import { Briefcase, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { AppLogo } from "@/components/app-logo";
+import { LoginForm } from "@/pages/auth/components/login-form";
 
 const highlights = [
   {
     icon: LayoutDashboard,
     title: "Portfolio overview",
-    description: "Track projects, milestones, and delivery health in one place.",
+    description:
+      "Track projects, milestones, and delivery health in one place.",
   },
   {
     icon: Briefcase,
@@ -18,7 +19,7 @@ const highlights = [
     title: "Secure access",
     description: "Enterprise-ready authentication for your organization.",
   },
-]
+];
 
 export function AuthLoginPage() {
   return (
@@ -48,7 +49,8 @@ export function AuthLoginPage() {
                 Manage projects with clarity and confidence
               </h2>
               <p className="text-sm leading-relaxed text-white/75">
-                A modern workspace for portfolio planning, delivery tracking, and executive visibility.
+                A modern workspace for portfolio planning, delivery tracking,
+                and executive visibility.
               </p>
             </div>
           </div>
@@ -64,7 +66,9 @@ export function AuthLoginPage() {
                 </div>
                 <div>
                   <p className="text-sm font-medium">{title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-white/70">{description}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-white/70">
+                    {description}
+                  </p>
                 </div>
               </div>
             ))}
@@ -87,5 +91,5 @@ export function AuthLoginPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

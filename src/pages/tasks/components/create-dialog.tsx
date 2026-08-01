@@ -2,7 +2,6 @@ import { useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
-import type { Deliverable } from "@/api-config/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,28 +11,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useUpdateDeliverable } from "@/api-config/queries/deliverables.queries"
-import { DeliverableFormFields } from "@/pages/deliverables/components/deliverable-form-fields"
+import { useCreateTask } from "@/api-config/queries/tasks.queries"
+import { TaskFormFields } from "@/pages/tasks/components/task-form-fields"
 import {
-  deliverableSchema,
-  defaultDeliverableFormValues,
-  deliverableToFormValues,
+  taskSchema,
+  defaultTaskFormValues,
   formValuesToPayload,
-  type DeliverableFormValues,
-} from "@/pages/deliverables/schema/deliverable.schema"
+  type TaskFormValues,
+} from "@/pages/tasks/schema/task.schema"
 
-interface EditDeliverableDialogProps {
+interface CreateTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  deliverable: Deliverable | null
 }
 
-export function EditDeliverableDialog({
+export function CreateTaskDialog({
   open,
   onOpenChange,
-  deliverable,
-}: EditDeliverableDialogProps) {
-  const { mutate: updateDeliverable, isPending } = useUpdateDeliverable()
+}: CreateTaskDialogProps) {
+  const { mutate: createTask, isPending } = useCreateTask()
 
   const {
     register,
@@ -41,39 +37,36 @@ export function EditDeliverableDialog({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<DeliverableFormValues>({
-    resolver: zodResolver(deliverableSchema),
-    defaultValues: defaultDeliverableFormValues,
+  } = useForm<TaskFormValues>({
+    resolver: zodResolver(taskSchema),
+    defaultValues: defaultTaskFormValues,
   })
 
   useEffect(() => {
-    if (!open || !deliverable) return
-    reset(deliverableToFormValues(deliverable))
-  }, [open, deliverable, reset])
+    if (open) {
+      reset(defaultTaskFormValues)
+    }
+  }, [open, reset])
 
-  const onSubmit = (values: DeliverableFormValues) => {
-    if (!deliverable) return
-
-    updateDeliverable(
-      { id: deliverable.id, payload: formValuesToPayload(values) },
-      { onSuccess: () => onOpenChange(false) }
-    )
+  const onSubmit = (values: TaskFormValues) => {
+    createTask(formValuesToPayload(values), {
+      onSuccess: () => onOpenChange(false),
+    })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit Deliverable</DialogTitle>
+          <DialogTitle>Add Task</DialogTitle>
           <DialogDescription>
-            Update deliverable details and progress.
+            Create a new task linked to a project.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <DeliverableFormFields
-            idPrefix="edit-deliverable"
-            selectKey={deliverable?.id}
+          <TaskFormFields
+            idPrefix="create-task"
             register={register}
             control={control}
             errors={errors}
@@ -88,14 +81,14 @@ export function EditDeliverableDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending || !deliverable}>
+            <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
+                  Creating...
                 </>
               ) : (
-                "Save changes"
+                "Create task"
               )}
             </Button>
           </DialogFooter>

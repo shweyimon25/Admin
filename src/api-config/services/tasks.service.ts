@@ -5,42 +5,42 @@ import type {
   PaginationParams,
 } from "@/api-config/types/common.types"
 
-export interface DeliverableProject {
+export interface TaskProject {
   id: number
   name: string
   totalPercentage: number
 }
 
-export interface Deliverable {
+export interface Task {
   id: number
-  deliverable: string
+  name: string
   tac: string
   completedPercentage: number
   status: string
   projectId: number
-  project: DeliverableProject
+  project: TaskProject
   createdAt: string
   updatedAt: string
 }
 
-export interface DeliverablePayload {
-  deliverable: string
+export interface TaskPayload {
+  name: string
   tac: string
   projectId: number
   completedPercentage: number
   status: string
 }
 
-export interface DeliverableListParams extends PaginationParams {
-  deliverable?: string
+export interface TaskListParams extends PaginationParams {
+  name?: string
   tac?: string
   projectId?: string | number
   status?: string
 }
 
 function normalizeListData(
-  payload: PaginatedData<Deliverable> | Deliverable[]
-): PaginatedData<Deliverable> {
+  payload: PaginatedData<Task> | Task[]
+): PaginatedData<Task> {
   if (Array.isArray(payload)) {
     return {
       data: payload,
@@ -60,11 +60,11 @@ function normalizeListData(
   return payload
 }
 
-export const deliverablesService = {
-  list: async (params?: DeliverableListParams) => {
+export const tasksService = {
+  list: async (params?: TaskListParams) => {
     const { data } = await apiInstance.get<
-      ApiResponse<PaginatedData<Deliverable> | Deliverable[]>
-    >("/deliveriables", { params })
+      ApiResponse<PaginatedData<Task> | Task[]>
+    >("/tasks", { params })
 
     return {
       ...data,
@@ -72,17 +72,17 @@ export const deliverablesService = {
     }
   },
 
-  create: async (payload: DeliverablePayload) => {
-    const { data } = await apiInstance.post<ApiResponse<Deliverable>>(
-      "/deliveriables",
+  create: async (payload: TaskPayload) => {
+    const { data } = await apiInstance.post<ApiResponse<Task>>(
+      "/tasks",
       payload
     )
     return data
   },
 
-  update: async (id: number, payload: DeliverablePayload) => {
-    const { data } = await apiInstance.post<ApiResponse<Deliverable>>(
-      `/deliveriables/${id}`,
+  update: async (id: number, payload: TaskPayload) => {
+    const { data } = await apiInstance.post<ApiResponse<Task>>(
+      `/tasks/${id}`,
       payload
     )
     return data
@@ -90,7 +90,7 @@ export const deliverablesService = {
 
   delete: async (id: number) => {
     const { data } = await apiInstance.delete<ApiResponse<null>>(
-      `/deliveriables/${id}`
+      `/tasks/${id}`
     )
     return data
   },

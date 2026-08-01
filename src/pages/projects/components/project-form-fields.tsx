@@ -60,7 +60,7 @@ export function ProjectFormFields({
         <Label htmlFor={`${idPrefix}-department`}>Department</Label>
         <Input
           id={`${idPrefix}-department`}
-          placeholder="IT"
+          placeholder="Enter department"
           className={cn(errors.department && "border-danger")}
           {...register("department")}
         />
@@ -73,7 +73,7 @@ export function ProjectFormFields({
         <Label htmlFor={`${idPrefix}-project-phase`}>Project Phase</Label>
         <Input
           id={`${idPrefix}-project-phase`}
-          placeholder="Execution"
+          placeholder="Enter project phase"
           className={cn(errors.projectPhase && "border-danger")}
           {...register("projectPhase")}
         />
@@ -144,7 +144,7 @@ export function ProjectFormFields({
         <Label htmlFor={`${idPrefix}-rag`}>RAG</Label>
         <Input
           id={`${idPrefix}-rag`}
-          placeholder="GREEN"
+          placeholder="Enter RAG"
           className={cn(errors.rag && "border-danger")}
           {...register("rag")}
         />

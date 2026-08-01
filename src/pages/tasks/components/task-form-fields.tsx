@@ -11,39 +11,39 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useProjectOptions } from "@/api-config/queries/projects.queries"
-import { DELIVERABLE_STATUS_OPTIONS } from "@/pages/deliverables/schema/deliverable.schema"
-import type { DeliverableFormValues } from "@/pages/deliverables/schema/deliverable.schema"
+import { TASK_STATUS_OPTIONS } from "@/pages/tasks/schema/task.schema"
+import type { TaskFormValues } from "@/pages/tasks/schema/task.schema"
 import { cn } from "@/lib/utils"
 
-interface DeliverableFormFieldsProps {
+interface TaskFormFieldsProps {
   idPrefix: string
   selectKey?: string | number
-  register: UseFormRegister<DeliverableFormValues>
-  control: Control<DeliverableFormValues>
-  errors: FieldErrors<DeliverableFormValues>
+  register: UseFormRegister<TaskFormValues>
+  control: Control<TaskFormValues>
+  errors: FieldErrors<TaskFormValues>
 }
 
-export function DeliverableFormFields({
+export function TaskFormFields({
   idPrefix,
   selectKey,
   register,
   control,
   errors,
-}: DeliverableFormFieldsProps) {
+}: TaskFormFieldsProps) {
   const { data: projects = [], isLoading: projectsLoading } = useProjectOptions()
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-deliverable`}>Deliverable</Label>
+        <Label htmlFor={`${idPrefix}-name`}>Task</Label>
         <Input
-          id={`${idPrefix}-deliverable`}
+          id={`${idPrefix}-name`}
           placeholder="UAT completion - final"
-          className={cn(errors.deliverable && "border-danger")}
-          {...register("deliverable")}
+          className={cn(errors.name && "border-danger")}
+          {...register("name")}
         />
-        {errors.deliverable && (
-          <p className="text-sm text-danger">{errors.deliverable.message}</p>
+        {errors.name && (
+          <p className="text-sm text-danger">{errors.name.message}</p>
         )}
       </div>
 
@@ -131,7 +131,7 @@ export function DeliverableFormFields({
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
-                {DELIVERABLE_STATUS_OPTIONS.map((option) => (
+                {TASK_STATUS_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
