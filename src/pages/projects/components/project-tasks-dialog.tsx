@@ -38,6 +38,7 @@ import {
 } from "@/api-config/queries/tasks.queries"
 import { useToast } from "@/components/ui/toast"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
+import { ProjectProgress } from "@/pages/projects/components/project-progress"
 import {
   TASK_STATUS_OPTIONS,
   taskSchema,
@@ -222,22 +223,10 @@ export function ProjectTasksDialog({
 
         {project && (
           <div className="mt-3 rounded-xl border bg-muted/40 px-4 py-3">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-sm font-medium text-foreground">
-                Project progress
-              </p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">
-                {formatPercentage(projectProgress)}
-              </p>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-background">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                style={{
-                  width: `${Math.min(Math.max(projectProgress, 0), 100)}%`,
-                }}
-              />
-            </div>
+            <ProjectProgress
+              value={projectProgress}
+              status={project.status}
+            />
           </div>
         )}
 

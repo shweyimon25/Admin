@@ -13,34 +13,18 @@ import {
 import { ViewDetailGrid, ViewDetailItem } from "@/components/view-detail"
 import { HtmlContent, isEmptyHtml } from "@/components/ui/rich-text-editor"
 import { ProjectOwnerChips } from "@/pages/projects/components/project-owner-chips"
-import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
+import { ProjectProgress } from "@/pages/projects/components/project-progress"
+import {
+  formatEnumLabel,
+  getProjectStatusStyle,
+} from "@/pages/projects/schema/project.constants"
 import { formatDate } from "@/lib/format-date"
-import { formatPercentage } from "@/lib/format-percentage"
 import { cn } from "@/lib/utils"
 
 interface ViewProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   project: Project | null
-}
-
-function getStatusStyle(status: string) {
-  switch (status.toUpperCase()) {
-    case "OPEN":
-      return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600"
-    case "ON_TRACK":
-      return "bg-emerald-500/15 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
-    case "INDICATION_OF_DELAY":
-      return "bg-amber-400/20 text-amber-700 border-amber-400/30 dark:text-amber-400"
-    case "DELAYED":
-      return "bg-red-500/15 text-red-700 border-red-500/25 dark:text-red-400"
-    case "COMPLETED":
-      return "bg-sky-500/15 text-sky-700 border-sky-500/25 dark:text-sky-400"
-    case "CLOSE":
-      return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-600"
-    default:
-      return "bg-muted text-muted-foreground border-border"
-  }
 }
 
 function getStageStyle(stage: string) {
@@ -90,7 +74,10 @@ export function ViewProjectDialog({
               value={
                 <Badge
                   variant="outline"
-                  className={cn("font-medium", getStatusStyle(project.status))}
+                  className={cn(
+                    "font-medium",
+                    getProjectStatusStyle(project.status)
+                  )}
                 >
                   {formatEnumLabel(project.status)}
                 </Badge>
@@ -109,7 +96,16 @@ export function ViewProjectDialog({
             />
             <ViewDetailItem
               label="Progress"
-              value={formatPercentage(project.totalPercentage)}
+              value={
+                <ProjectProgress
+                  value={project.totalPercentage}
+                  status={project.status}
+                  size="sm"
+                  showLabel={false}
+                  className="max-w-xs"
+                />
+              }
+              fullWidth
             />
             <ViewDetailItem
               label="Owners"

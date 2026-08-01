@@ -66,3 +66,63 @@ export const EMPTY_PROJECT_FILTERS = {
 }
 
 export type ProjectFilters = typeof EMPTY_PROJECT_FILTERS
+
+/** Badge / chip styles matching project status. */
+export function getProjectStatusStyle(status: string) {
+  switch (status.toUpperCase()) {
+    case "OPEN":
+      return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600"
+    case "ON_TRACK":
+      return "bg-emerald-500/15 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+    case "INDICATION_OF_DELAY":
+      return "bg-amber-400/20 text-amber-700 border-amber-400/30 dark:text-amber-400"
+    case "DELAYED":
+      return "bg-red-500/15 text-red-700 border-red-500/25 dark:text-red-400"
+    case "COMPLETED":
+      return "bg-sky-500/15 text-sky-700 border-sky-500/25 dark:text-sky-400"
+    case "CLOSE":
+      return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-600"
+    default:
+      return "bg-muted text-muted-foreground border-border"
+  }
+}
+
+/** Solid fill color for progress bars, aligned with status. */
+export function getProjectStatusProgressClass(status: string) {
+  switch (status.toUpperCase()) {
+    case "OPEN":
+      return "bg-slate-500 dark:bg-slate-400"
+    case "ON_TRACK":
+      return "bg-emerald-500"
+    case "INDICATION_OF_DELAY":
+      return "bg-amber-500"
+    case "DELAYED":
+      return "bg-red-500"
+    case "COMPLETED":
+      return "bg-sky-500"
+    case "CLOSE":
+      return "bg-slate-500 dark:bg-slate-400"
+    default:
+      return "bg-primary"
+  }
+}
+
+/** Text color for progress percentage, aligned with status. */
+export function getProjectStatusProgressTextClass(status: string) {
+  switch (status.toUpperCase()) {
+    case "OPEN":
+      return "text-slate-600 dark:text-slate-300"
+    case "ON_TRACK":
+      return "text-emerald-700 dark:text-emerald-400"
+    case "INDICATION_OF_DELAY":
+      return "text-amber-700 dark:text-amber-400"
+    case "DELAYED":
+      return "text-red-700 dark:text-red-400"
+    case "COMPLETED":
+      return "text-sky-700 dark:text-sky-400"
+    case "CLOSE":
+      return "text-slate-700 dark:text-slate-300"
+    default:
+      return "text-foreground"
+  }
+}
