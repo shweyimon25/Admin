@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useMemo } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
@@ -35,27 +35,34 @@ export function EditProjectDialog({
 }: EditProjectDialogProps) {
   const { mutate: updateProject, isPending } = useUpdateProject()
 
+  const formValues = useMemo(
+    () => (project ? projectToFormValues(project) : defaultProjectFormValues),
+    [project]
+  )
+
   const {
     register,
     control,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
     defaultValues: defaultProjectFormValues,
+    // Keep editors bound on open — values available before TipTap mounts.
+    values: open ? formValues : defaultProjectFormValues,
   })
-
-  useEffect(() => {
-    if (!open || !project) return
-    reset(projectToFormValues(project))
-  }, [open, project, reset])
 
   const onSubmit = (values: ProjectFormValues) => {
     if (!project) return
 
     updateProject(
-      { id: project.id, payload: formValuesToPayload(values) },
+      {
+        id: project.id,
+        payload: formValuesToPayload(values, {
+          applyCloseStatus: true,
+          previousStatus: project.status,
+        }),
+      },
       { onSuccess: () => onOpenChange(false) }
     )
   }
@@ -70,36 +77,44 @@ export function EditProjectDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <ProjectFormFields
-            idPrefix="edit-project"
-            selectKey={project?.id}
-            register={register}
-            control={control}
-            errors={errors}
-          />
+        {open && project ? (
+          <form
+            key={`edit-project-${project.id}`}
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-4"
+            noValidate
+          >
+            <ProjectFormFields
+              idPrefix="edit-project"
+              selectKey={project.id}
+              register={register}
+              control={control}
+              errors={errors}
+              showCloseSwitch
+            />
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isPending}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending || !project}>
-              {isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save changes"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save changes"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
       </DialogContent>
     </Dialog>
   )

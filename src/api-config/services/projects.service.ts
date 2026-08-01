@@ -78,7 +78,7 @@ export interface ProjectPayload {
   currentStatus: string
   risk: string
   stage: string
-  status: string
+  status?: string
   ownerIds: number[]
 }
 

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { ViewDetailGrid, ViewDetailItem } from "@/components/view-detail"
+import { HtmlContent, isEmptyHtml } from "@/components/ui/rich-text-editor"
 import { ProjectOwnerChips } from "@/pages/projects/components/project-owner-chips"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import { formatDate } from "@/lib/format-date"
@@ -119,27 +120,47 @@ export function ViewProjectDialog({
             />
             <ViewDetailItem
               label="Objectives"
-              value={project.objectives}
+              value={
+                isEmptyHtml(project.objectives) ? undefined : (
+                  <HtmlContent html={project.objectives} />
+                )
+              }
               fullWidth
             />
             <ViewDetailItem
               label="Key Results"
-              value={project.keyResults}
+              value={
+                isEmptyHtml(project.keyResults) ? undefined : (
+                  <HtmlContent html={project.keyResults} />
+                )
+              }
               fullWidth
             />
             <ViewDetailItem
               label="Achievements"
-              value={project.achievements}
+              value={
+                isEmptyHtml(project.achievements) ? undefined : (
+                  <HtmlContent html={project.achievements} />
+                )
+              }
               fullWidth
             />
             <ViewDetailItem
               label="Next Plans"
-              value={project.nextPlans}
+              value={
+                isEmptyHtml(project.nextPlans) ? undefined : (
+                  <HtmlContent html={project.nextPlans} />
+                )
+              }
               fullWidth
             />
             <ViewDetailItem
               label="Key Projects"
-              value={project.keyProjects}
+              value={
+                isEmptyHtml(project.keyProjects) ? undefined : (
+                  <HtmlContent html={project.keyProjects} />
+                )
+              }
               fullWidth
             />
             <ViewDetailItem
@@ -152,7 +173,15 @@ export function ViewProjectDialog({
               value={project.currentStatus}
               fullWidth
             />
-            <ViewDetailItem label="Remark" value={project.remark} fullWidth />
+            <ViewDetailItem
+              label="Remark"
+              value={
+                isEmptyHtml(project.remark) ? undefined : (
+                  <HtmlContent html={project.remark} />
+                )
+              }
+              fullWidth
+            />
             <ViewDetailItem
               label="Created"
               value={formatDate(project.createdAt)}

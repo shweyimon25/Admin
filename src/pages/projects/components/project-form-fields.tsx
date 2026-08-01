@@ -1,9 +1,11 @@
 import type { Control, FieldErrors, UseFormRegister } from "react-hook-form"
 import { Controller } from "react-hook-form"
 import { useProjectManagerOptions } from "@/api-config/queries/users.queries"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MultiSelect } from "@/components/ui/multi-select"
+import { RichTextEditor } from "@/components/ui/rich-text-editor"
+import { Switch } from "@/components/ui/switch"
 import {
   Select,
   SelectContent,
@@ -11,18 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  STAGE_OPTIONS,
-  STATUS_OPTIONS,
-} from "@/pages/projects/schema/project.constants"
+import { STAGE_OPTIONS } from "@/pages/projects/schema/project.constants"
 import type { ProjectFormValues } from "@/pages/projects/schema/project.schema"
 import { cn } from "@/lib/utils"
-
-const textareaClassName = cn(
-  "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background",
-  "placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-  "disabled:cursor-not-allowed disabled:opacity-50"
-)
 
 interface ProjectFormFieldsProps {
   idPrefix: string
@@ -30,7 +23,54 @@ interface ProjectFormFieldsProps {
   register: UseFormRegister<ProjectFormValues>
   control: Control<ProjectFormValues>
   errors: FieldErrors<ProjectFormValues>
+  /** Show Close status switch (edit project only). */
+  showCloseSwitch?: boolean
 }
+
+const richTextFields: Array<{
+  name: keyof Pick<
+    ProjectFormValues,
+    | "objectives"
+    | "keyResults"
+    | "achievements"
+    | "nextPlans"
+    | "keyProjects"
+    | "remark"
+  >
+  label: string
+  placeholder: string
+}> = [
+  {
+    name: "objectives",
+    label: "Objectives",
+    placeholder: "Enter objectives",
+  },
+  {
+    name: "keyResults",
+    label: "Key Results",
+    placeholder: "Enter key results",
+  },
+  {
+    name: "achievements",
+    label: "Achievements",
+    placeholder: "Enter achievements",
+  },
+  {
+    name: "nextPlans",
+    label: "Next Plans",
+    placeholder: "Enter next plans",
+  },
+  {
+    name: "keyProjects",
+    label: "Key Projects",
+    placeholder: "Enter key projects",
+  },
+  {
+    name: "remark",
+    label: "Remark",
+    placeholder: "Enter remark",
+  },
+]
 
 export function ProjectFormFields({
   idPrefix,
@@ -38,8 +78,16 @@ export function ProjectFormFields({
   register,
   control,
   errors,
+  showCloseSwitch = false,
 }: ProjectFormFieldsProps) {
-  const { data: users = [], isLoading: usersLoading } = useProjectManagerOptions()
+  const { data: users = [], isLoading: usersLoading } =
+    useProjectManagerOptions()
+
+  const ownerOptions = users.map((user) => ({
+    value: String(user.id),
+    label: user.name,
+    description: user.email,
+  }))
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -79,35 +127,6 @@ export function ProjectFormFields({
         />
         {errors.projectPhase && (
           <p className="text-sm text-danger">{errors.projectPhase.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Label>Status</Label>
-        <Controller
-          name="status"
-          control={control}
-          render={({ field }) => (
-            <Select
-              key={`${idPrefix}-status-${selectKey ?? "new"}-${field.value ?? ""}`}
-              value={field.value}
-              onValueChange={field.onChange}
-            >
-              <SelectTrigger className={cn(errors.status && "border-danger")}>
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        {errors.status && (
-          <p className="text-sm text-danger">{errors.status.message}</p>
         )}
       </div>
 
@@ -166,143 +185,14 @@ export function ProjectFormFields({
         )}
       </div>
 
-      <div className="space-y-2 sm:col-span-2">
-        <Label>Owners</Label>
-        <Controller
-          name="ownerIds"
-          control={control}
-          render={({ field }) => {
-            const toggleOwner = (userId: number) => {
-              const current = field.value ?? []
-              field.onChange(
-                current.includes(userId)
-                  ? current.filter((id) => id !== userId)
-                  : [...current, userId]
-              )
-            }
-
-            return (
-              <div
-                className={cn(
-                  "max-h-48 overflow-y-auto rounded-md border bg-background p-2",
-                  errors.ownerIds && "border-danger"
-                )}
-              >
-                {usersLoading ? (
-                  <p className="px-2 py-2 text-sm text-muted-foreground">
-                    Loading users...
-                  </p>
-                ) : users.length === 0 ? (
-                  <p className="px-2 py-2 text-sm text-muted-foreground">
-                    No project managers available
-                  </p>
-                ) : (
-                  <div className="space-y-1">
-                    {users.map((user) => {
-                      const checked = (field.value ?? []).includes(user.id)
-                      return (
-                        <label
-                          key={user.id}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-accent"
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={() => toggleOwner(user.id)}
-                          />
-                          <span className="min-w-0 flex-1 truncate">
-                            {user.name}
-                            <span className="ml-1 text-muted-foreground">
-                              ({user.email})
-                            </span>
-                          </span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          }}
-        />
-        {errors.ownerIds && (
-          <p className="text-sm text-danger">{errors.ownerIds.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-objectives`}>Objectives</Label>
-        <textarea
-          id={`${idPrefix}-objectives`}
-          placeholder="Enter objectives"
-          className={cn(textareaClassName, errors.objectives && "border-danger")}
-          {...register("objectives")}
-        />
-        {errors.objectives && (
-          <p className="text-sm text-danger">{errors.objectives.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-key-results`}>Key Results</Label>
-        <textarea
-          id={`${idPrefix}-key-results`}
-          placeholder="Enter key results"
-          className={cn(textareaClassName, errors.keyResults && "border-danger")}
-          {...register("keyResults")}
-        />
-        {errors.keyResults && (
-          <p className="text-sm text-danger">{errors.keyResults.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-achievements`}>Achievements</Label>
-        <textarea
-          id={`${idPrefix}-achievements`}
-          placeholder="Enter achievements"
-          className={cn(textareaClassName, errors.achievements && "border-danger")}
-          {...register("achievements")}
-        />
-        {errors.achievements && (
-          <p className="text-sm text-danger">{errors.achievements.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-next-plans`}>Next Plans</Label>
-        <textarea
-          id={`${idPrefix}-next-plans`}
-          placeholder="Enter next plans"
-          className={cn(textareaClassName, errors.nextPlans && "border-danger")}
-          {...register("nextPlans")}
-        />
-        {errors.nextPlans && (
-          <p className="text-sm text-danger">{errors.nextPlans.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-key-projects`}>Key Projects</Label>
-        <textarea
-          id={`${idPrefix}-key-projects`}
-          placeholder="Enter key projects"
-          className={cn(textareaClassName, errors.keyProjects && "border-danger")}
-          {...register("keyProjects")}
-        />
-        {errors.keyProjects && (
-          <p className="text-sm text-danger">{errors.keyProjects.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-strategic-alignment`}>Strategic Alignment</Label>
-        <textarea
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-strategic-alignment`}>
+          Strategic Alignment
+        </Label>
+        <Input
           id={`${idPrefix}-strategic-alignment`}
           placeholder="Enter strategic alignment"
-          className={cn(
-            textareaClassName,
-            errors.strategicAlignment && "border-danger"
-          )}
+          className={cn(errors.strategicAlignment && "border-danger")}
           {...register("strategicAlignment")}
         />
         {errors.strategicAlignment && (
@@ -312,12 +202,12 @@ export function ProjectFormFields({
         )}
       </div>
 
-      <div className="space-y-2 sm:col-span-2">
+      <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-current-status`}>Current Status</Label>
-        <textarea
+        <Input
           id={`${idPrefix}-current-status`}
           placeholder="Enter current status"
-          className={cn(textareaClassName, errors.currentStatus && "border-danger")}
+          className={cn(errors.currentStatus && "border-danger")}
           {...register("currentStatus")}
         />
         {errors.currentStatus && (
@@ -326,17 +216,81 @@ export function ProjectFormFields({
       </div>
 
       <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-remark`}>Remark</Label>
-        <textarea
-          id={`${idPrefix}-remark`}
-          placeholder="Enter remark"
-          className={cn(textareaClassName, errors.remark && "border-danger")}
-          {...register("remark")}
+        <Label>Owners</Label>
+        <Controller
+          name="ownerIds"
+          control={control}
+          render={({ field }) => (
+            <MultiSelect
+              options={ownerOptions}
+              value={(field.value ?? []).map(String)}
+              onChange={(next) => field.onChange(next.map((id) => Number(id)))}
+              placeholder={usersLoading ? "Loading owners..." : "Select owners"}
+              searchPlaceholder="Search owners..."
+              emptyText={
+                usersLoading
+                  ? "Loading owners..."
+                  : "No project managers available"
+              }
+              disabled={usersLoading}
+              showProfileIcon
+              className={cn(errors.ownerIds && "border-danger")}
+            />
+          )}
         />
-        {errors.remark && (
-          <p className="text-sm text-danger">{errors.remark.message}</p>
+        {errors.ownerIds && (
+          <p className="text-sm text-danger">{errors.ownerIds.message}</p>
         )}
       </div>
+
+      {richTextFields.map((fieldConfig) => {
+        const fieldError = errors[fieldConfig.name]
+        return (
+          <div key={fieldConfig.name} className="space-y-2 sm:col-span-2">
+            <Label htmlFor={`${idPrefix}-${fieldConfig.name}`}>
+              {fieldConfig.label}
+            </Label>
+            <Controller
+              name={fieldConfig.name}
+              control={control}
+              render={({ field }) => (
+                <RichTextEditor
+                  editorKey={`${idPrefix}-${fieldConfig.name}-${selectKey ?? "new"}`}
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  placeholder={fieldConfig.placeholder}
+                  className={cn(fieldError && "border-danger")}
+                />
+              )}
+            />
+            {fieldError && (
+              <p className="text-sm text-danger">{fieldError.message}</p>
+            )}
+          </div>
+        )
+      })}
+
+      {showCloseSwitch ? (
+        <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-3 sm:col-span-2">
+          <div className="space-y-0.5">
+            <Label htmlFor={`${idPrefix}-closed`}>Close project</Label>
+            <p className="text-xs text-muted-foreground">
+              Mark this project as closed. Turn off to reopen it.
+            </p>
+          </div>
+          <Controller
+            name="closed"
+            control={control}
+            render={({ field }) => (
+              <Switch
+                id={`${idPrefix}-closed`}
+                checked={Boolean(field.value)}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }
