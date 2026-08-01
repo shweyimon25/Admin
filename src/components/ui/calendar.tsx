@@ -10,26 +10,38 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
+  captionLayout = "label",
   ...props
 }: CalendarProps) {
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      captionLayout={captionLayout}
       className={cn("p-3", className)}
       classNames={{
         months: "relative flex flex-col gap-4 sm:flex-row",
         month: "flex w-full flex-col gap-4",
-        month_caption: "relative flex h-7 items-center justify-center",
-        caption_label: "text-sm font-medium",
-        nav: "absolute inset-x-0 top-0 flex items-center justify-between",
+        month_caption:
+          "relative flex h-8 w-full items-center justify-center px-8",
+        caption_label: cn(
+          "text-sm font-medium",
+          captionLayout !== "label" &&
+            "flex h-8 items-center gap-1 rounded-md px-2 [&>svg]:size-3.5 [&>svg]:opacity-70"
+        ),
+        nav: "absolute inset-x-0 top-0 z-10 flex items-center justify-between pointer-events-none",
         button_previous: cn(
           buttonVariants({ variant: "outline" }),
-          "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
+          "pointer-events-auto absolute left-0 z-20 h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100"
         ),
         button_next: cn(
           buttonVariants({ variant: "outline" }),
-          "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
+          "pointer-events-auto absolute right-0 z-20 h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100"
         ),
+        dropdowns: "relative z-10 flex h-8 items-center justify-center gap-1.5",
+        dropdown_root:
+          "relative inline-flex items-center rounded-md border border-input bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring",
+        dropdown:
+          "absolute inset-0 z-10 cursor-pointer opacity-0",
         month_grid: "w-full border-collapse",
         weekdays: "flex",
         weekday:
