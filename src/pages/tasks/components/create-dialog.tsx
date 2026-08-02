@@ -36,6 +36,8 @@ export function CreateTaskDialog({
     control,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
@@ -70,6 +72,8 @@ export function CreateTaskDialog({
             register={register}
             control={control}
             errors={errors}
+            watch={watch}
+            setValue={setValue}
           />
 
           <DialogFooter>

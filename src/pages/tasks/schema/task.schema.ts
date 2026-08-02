@@ -18,6 +18,34 @@ export const TASK_STATUS_OPTIONS = TASK_STATUS.map((value) => ({
   value,
 }))
 
+export const TASK_PERCENTAGE_BY_STATUS: Record<
+  TaskStatus,
+  { min: number; max: number }
+> = {
+  OPEN: { min: 0, max: 20 },
+  ON_TRACK: { min: 20, max: 40 },
+  INDICATION_OF_DELAY: { min: 40, max: 60 },
+  DELAYED: { min: 60, max: 80 },
+  COMPLETED: { min: 80, max: 100 },
+}
+
+export function getTaskPercentageRange(status: string) {
+  const normalized = status.trim().toUpperCase() as TaskStatus
+  return (
+    TASK_PERCENTAGE_BY_STATUS[normalized] ?? {
+      min: 0,
+      max: 100,
+    }
+  )
+}
+
+export function clampPercentageToStatus(status: string, percentage: number) {
+  const { min, max } = getTaskPercentageRange(status)
+  // Keep the field empty when the user hasn't entered a value yet.
+  if (!Number.isFinite(percentage)) return Number.NaN
+  return Math.min(max, Math.max(min, percentage))
+}
+
 export function getTaskStatusStyle(status: string) {
   switch (status.toUpperCase()) {
     case "OPEN":
@@ -35,24 +63,42 @@ export function getTaskStatusStyle(status: string) {
   }
 }
 
-export const taskSchema = z.object({
-  name: z.string().min(1, "Task is required"),
-  tac: z
-    .string()
-    .min(1, "TAC date is required")
-    .refine((value) => parseDate(value) != null, {
-      message: "Enter a valid TAC date",
-    }),
-  projectId: z.number().min(1, "Project is required"),
-  completedPercentage: z
-    .number()
-    .min(0, "Minimum is 0%")
-    .max(100, "Maximum is 100%"),
-  status: z.enum(
-    TASK_STATUS as unknown as [TaskStatus, ...TaskStatus[]],
-    { message: "Status is required" }
-  ),
-})
+export const taskSchema = z
+  .object({
+    name: z.string().min(1, "Task is required"),
+    tac: z
+      .string()
+      .min(1, "TAC date is required")
+      .refine((value) => parseDate(value) != null, {
+        message: "Enter a valid TAC date",
+      }),
+    projectId: z.number().min(1, "Project is required"),
+    completedPercentage: z
+      .number({ message: "Completed % is required" })
+      .refine((value) => !Number.isNaN(value), {
+        message: "Completed % is required",
+      })
+      .min(0, "Minimum is 0%")
+      .max(100, "Maximum is 100%"),
+    status: z.enum(
+      TASK_STATUS as unknown as [TaskStatus, ...TaskStatus[]],
+      { message: "Status is required" }
+    ),
+  })
+  .superRefine((values, ctx) => {
+    if (Number.isNaN(values.completedPercentage)) return
+    const { min, max } = getTaskPercentageRange(values.status)
+    if (
+      values.completedPercentage < min ||
+      values.completedPercentage > max
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["completedPercentage"],
+        message: `${formatEnumLabel(values.status)} allows ${min}%–${max}%`,
+      })
+    }
+  })
 
 export type TaskFormValues = z.infer<typeof taskSchema>
 
@@ -60,20 +106,19 @@ export const defaultTaskFormValues: TaskFormValues = {
   name: "",
   tac: "",
   projectId: 0,
-  completedPercentage: 0,
-  status: "ON_TRACK",
+  // Empty input on create; NaN displays as blank.
+  completedPercentage: Number.NaN,
+  status: "OPEN",
 }
 
 function parseTaskStatus(value: string): TaskFormValues["status"] {
   const normalized = value.trim().toUpperCase()
   return TASK_STATUS.includes(normalized as TaskStatus)
     ? (normalized as TaskFormValues["status"])
-    : "ON_TRACK"
+    : "OPEN"
 }
 
-export function taskToFormValues(
-  task: Task
-): TaskFormValues {
+export function taskToFormValues(task: Task): TaskFormValues {
   return {
     name: task.name,
     tac: toDateInputValue(task.tac),

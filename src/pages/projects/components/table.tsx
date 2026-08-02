@@ -91,6 +91,19 @@ export function ProjectsTable() {
 
   const projects = data?.data ?? []
   const meta = data?.meta
+
+  useEffect(() => {
+    if (!selectedProject) return
+    const fresh = projects.find((item) => item.id === selectedProject.id)
+    if (!fresh) return
+    if (
+      fresh.status !== selectedProject.status ||
+      fresh.totalPercentage !== selectedProject.totalPercentage
+    ) {
+      setSelectedProject(fresh)
+    }
+  }, [projects, selectedProject])
+
   const userNameById = useMemo(
     () => new Map(users.map((user) => [user.id, user.name])),
     [users]

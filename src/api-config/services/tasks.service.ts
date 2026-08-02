@@ -9,6 +9,8 @@ export interface TaskProject {
   id: number
   name: string
   totalPercentage: number
+  status: string
+  code?: string | null
 }
 
 export interface Task {

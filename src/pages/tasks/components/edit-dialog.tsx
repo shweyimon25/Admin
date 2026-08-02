@@ -40,6 +40,8 @@ export function EditTaskDialog({
     control,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
@@ -49,7 +51,7 @@ export function EditTaskDialog({
   useEffect(() => {
     if (!open || !task) return
     reset(taskToFormValues(task))
-  }, [open, name, reset])
+  }, [open, task, reset])
 
   const onSubmit = (values: TaskFormValues) => {
     if (!task) return
@@ -77,6 +79,8 @@ export function EditTaskDialog({
             register={register}
             control={control}
             errors={errors}
+            watch={watch}
+            setValue={setValue}
           />
 
           <DialogFooter>

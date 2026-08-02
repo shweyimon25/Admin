@@ -45,7 +45,10 @@ import {
   taskToFormValues,
   formValuesToPayload,
   getTaskStatusStyle,
+  getTaskPercentageRange,
+  clampPercentageToStatus,
   type TaskFormValues,
+  type TaskStatus,
 } from "@/pages/tasks/schema/task.schema"
 import { DeleteTaskDialog } from "@/pages/tasks/components/delete-dialog"
 import { formatDate } from "@/lib/format-date"
@@ -66,9 +69,48 @@ function getDefaultValues(projectId: number): TaskFormValues {
     name: "",
     tac: "",
     projectId,
-    completedPercentage: 0,
-    status: "ON_TRACK",
+    completedPercentage: Number.NaN,
+    status: "OPEN",
   }
+}
+
+/** Mirrors API sync: status group with highest completed % sum wins. */
+function deriveProjectStatusFromTasks(
+  tasks: Array<{ status: string; completedPercentage: number }>
+): string | null {
+  if (tasks.length === 0) return null
+
+  const grouped = new Map<
+    string,
+    { status: string; count: number; completedPercentage: number }
+  >()
+
+  for (const task of tasks) {
+    const current = grouped.get(task.status) ?? {
+      status: task.status,
+      count: 0,
+      completedPercentage: 0,
+    }
+    current.count += 1
+    current.completedPercentage += task.completedPercentage ?? 0
+    grouped.set(task.status, current)
+  }
+
+  let top = [...grouped.values()][0]
+  for (const group of grouped.values()) {
+    if (group.completedPercentage > top.completedPercentage) {
+      top = group
+      continue
+    }
+    if (
+      group.completedPercentage === top.completedPercentage &&
+      group.count > top.count
+    ) {
+      top = group
+    }
+  }
+
+  return top.status
 }
 
 export function ProjectTasksDialog({
@@ -108,11 +150,27 @@ export function ProjectTasksDialog({
     control,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
     defaultValues: getDefaultValues(project?.id ?? 0),
   })
+
+  const status = watch("status")
+  const { min: percentageMin, max: percentageMax } =
+    getTaskPercentageRange(status)
+
+  const handleStatusChange = (nextStatus: TaskStatus) => {
+    const current = watch("completedPercentage")
+    setValue("status", nextStatus, { shouldValidate: true })
+    setValue(
+      "completedPercentage",
+      clampPercentageToStatus(nextStatus, current),
+      { shouldValidate: true, shouldDirty: true }
+    )
+  }
 
   useEffect(() => {
     if (!open) {
@@ -128,14 +186,23 @@ export function ProjectTasksDialog({
 
   const tasks = Array.isArray(data) ? data : (data?.data ?? [])
   const hasLoadedTasks = open && !isLoading && data !== undefined
+  const liveProject = tasks[0]?.project
   const projectProgress =
     tasks.length > 0
-      ? (tasks[0]?.project?.totalPercentage ??
+      ? (liveProject?.totalPercentage ??
         tasks.reduce((sum, task) => sum + (task.completedPercentage ?? 0), 0) /
           tasks.length)
       : hasLoadedTasks
         ? 0
         : (project?.totalPercentage ?? 0)
+  const projectStatus =
+    (hasLoadedTasks
+      ? deriveProjectStatusFromTasks(tasks) ??
+        (tasks.length === 0 ? "OPEN" : null)
+      : null) ??
+    liveProject?.status ??
+    project?.status ??
+    "OPEN"
 
   const closeForm = () => {
     setFormMode("closed")
@@ -225,7 +292,7 @@ export function ProjectTasksDialog({
           <div className="mt-3 rounded-xl border bg-muted/40 px-4 py-3">
             <ProjectProgress
               value={projectProgress}
-              status={project.status}
+              status={projectStatus}
             />
           </div>
         )}
@@ -431,31 +498,6 @@ export function ProjectTasksDialog({
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="project-task-percent">
-                        Completed %
-                      </Label>
-                      <Input
-                        id="project-task-percent"
-                        type="number"
-                        min={0}
-                        max={100}
-                        placeholder="70"
-                        className={cn(
-                          "bg-background",
-                          errors.completedPercentage && "border-danger"
-                        )}
-                        {...register("completedPercentage", {
-                          valueAsNumber: true,
-                        })}
-                      />
-                      {errors.completedPercentage && (
-                        <p className="text-sm text-danger">
-                          {errors.completedPercentage.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
                       <Label>Status</Label>
                       <Controller
                         name="status"
@@ -464,7 +506,9 @@ export function ProjectTasksDialog({
                           <Select
                             key={`status-${editingTask?.id ?? "new"}-${field.value}`}
                             value={field.value}
-                            onValueChange={field.onChange}
+                            onValueChange={(value) =>
+                              handleStatusChange(value as TaskStatus)
+                            }
                           >
                             <SelectTrigger
                               className={cn(
@@ -490,6 +534,55 @@ export function ProjectTasksDialog({
                       {errors.status && (
                         <p className="text-sm text-danger">
                           {errors.status.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="project-task-percent">
+                        Completed %
+                      </Label>
+                      <Controller
+                        name="completedPercentage"
+                        control={control}
+                        render={({ field }) => (
+                          <Input
+                            id="project-task-percent"
+                            type="number"
+                            min={percentageMin}
+                            max={percentageMax}
+                            step={1}
+                            placeholder={`${percentageMin}–${percentageMax}`}
+                            className={cn(
+                              "bg-background",
+                              errors.completedPercentage && "border-danger"
+                            )}
+                            value={
+                              field.value === undefined ||
+                              Number.isNaN(field.value)
+                                ? ""
+                                : field.value
+                            }
+                            onChange={(event) => {
+                              const raw = event.target.value
+                              field.onChange(
+                                raw === "" ? Number.NaN : Number(raw)
+                              )
+                            }}
+                            onBlur={field.onBlur}
+                            onFocus={(event) => event.currentTarget.select()}
+                            name={field.name}
+                            ref={field.ref}
+                          />
+                        )}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Allowed range for this status: {percentageMin}%–
+                        {percentageMax}%
+                      </p>
+                      {errors.completedPercentage && (
+                        <p className="text-sm text-danger">
+                          {errors.completedPercentage.message}
                         </p>
                       )}
                     </div>
