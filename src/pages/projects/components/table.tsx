@@ -27,6 +27,7 @@ import { ViewProjectDialog } from "@/pages/projects/components/view-dialog"
 import { ProjectTasksDialog } from "@/pages/projects/components/project-tasks-dialog"
 import {
   EMPTY_PROJECT_FILTERS,
+  RAG_FILTER_OPTIONS,
   STAGE_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
   type ProjectFilters,
@@ -47,7 +48,7 @@ function buildQueryParams(
     code: appliedFilters.code || undefined,
     department: appliedFilters.department || undefined,
     projectPhase: appliedFilters.projectPhase || undefined,
-    rag: appliedFilters.rag || undefined,
+    rag: selectValue(appliedFilters.rag),
     risk: appliedFilters.risk || undefined,
     strategicAlignment: appliedFilters.strategicAlignment || undefined,
     currentStatus: appliedFilters.currentStatus || undefined,
@@ -207,12 +208,21 @@ export function ProjectsTable() {
           </FilterField>
 
           <FilterField label="RAG">
-            <Input
-              placeholder="Enter RAG"
-              className="h-10 bg-background"
+            <Select
               value={draftFilters.rag}
-              onChange={(e) => updateDraft("rag", e.target.value)}
-            />
+              onValueChange={(value) => updateDraft("rag", value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select RAG" />
+              </SelectTrigger>
+              <SelectContent>
+                {RAG_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FilterField>
 
           <FilterField label="Risk">

@@ -15,6 +15,7 @@ import { ProjectProgress } from "@/pages/projects/components/project-progress";
 import {
   formatEnumLabel,
   getProjectStatusStyle,
+  getProjectRagStyle,
 } from "@/pages/projects/schema/project.constants";
 import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
@@ -115,9 +116,17 @@ export function getProjectColumns(
     {
       accessorKey: "rag",
       header: "RAG",
-      cell: ({ row }) => (
-        <span className="text-muted-foreground">{row.original.rag}</span>
-      ),
+      cell: ({ row }) =>
+        row.original.rag ? (
+          <Badge
+            variant="outline"
+            className={cn("font-medium", getProjectRagStyle(row.original.rag))}
+          >
+            {formatEnumLabel(row.original.rag)}
+          </Badge>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
     },
     {
       accessorKey: "status",

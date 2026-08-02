@@ -17,6 +17,7 @@ import { ProjectProgress } from "@/pages/projects/components/project-progress"
 import {
   formatEnumLabel,
   getProjectStatusStyle,
+  getProjectRagStyle,
 } from "@/pages/projects/schema/project.constants"
 import { formatDate } from "@/lib/format-date"
 import { cn } from "@/lib/utils"
@@ -67,7 +68,22 @@ export function ViewProjectDialog({
             <ViewDetailItem label="Code" value={project.code} />
             <ViewDetailItem label="Department" value={project.department} />
             <ViewDetailItem label="Project Phase" value={project.projectPhase} />
-            <ViewDetailItem label="RAG" value={project.rag} />
+            <ViewDetailItem
+              label="RAG"
+              value={
+                project.rag ? (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "font-medium",
+                      getProjectRagStyle(project.rag)
+                    )}
+                  >
+                    {formatEnumLabel(project.rag)}
+                  </Badge>
+                ) : undefined
+              }
+            />
             <ViewDetailItem label="Risk" value={project.risk} />
             <ViewDetailItem
               label="Status"

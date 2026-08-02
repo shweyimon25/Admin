@@ -35,7 +35,7 @@ export interface Project {
   projectPhase: string
   objectives: string | null
   keyResults: string | null
-  rag: string
+  rag: string | null
   risk: string | null
   strategicAlignment: string | null
   currentStatus: string | null
@@ -69,7 +69,7 @@ export interface ProjectPayload {
   projectPhase: string
   objectives: string
   keyResults: string
-  rag: string
+  rag: string | null
   achievements: string
   nextPlans: string
   remark: string

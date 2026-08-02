@@ -1,5 +1,11 @@
 import { z } from "zod"
-import { PROJECT_STAGE, type ProjectStage } from "@/pages/projects/schema/project.constants"
+import {
+  PROJECT_RAG,
+  PROJECT_STAGE,
+  parseProjectRag,
+  type ProjectRag,
+  type ProjectStage,
+} from "@/pages/projects/schema/project.constants"
 import { getProjectOwners } from "@/api-config/services/projects.service"
 import type { Project } from "@/api-config/services/projects.service"
 
@@ -11,7 +17,11 @@ export const projectSchema = z.object({
   projectPhase: z.string().min(1, "Project phase is required"),
   objectives: optionalText,
   keyResults: optionalText,
-  rag: optionalText,
+  rag: z
+    .enum(PROJECT_RAG as unknown as [ProjectRag, ...ProjectRag[]], {
+      message: "RAG is required",
+    })
+    .or(z.literal("")),
   achievements: optionalText,
   nextPlans: optionalText,
   remark: optionalText,
@@ -72,7 +82,7 @@ export function projectToFormValues(project: Project): ProjectFormValues {
     projectPhase: project.projectPhase,
     objectives: project.objectives ?? "",
     keyResults: project.keyResults ?? "",
-    rag: project.rag ?? "",
+    rag: parseProjectRag(project.rag),
     achievements: project.achievements ?? "",
     nextPlans: project.nextPlans ?? "",
     remark: project.remark ?? "",
@@ -102,7 +112,7 @@ export function formValuesToPayload(
     projectPhase: string
     objectives: string
     keyResults: string
-    rag: string
+    rag: string | null
     achievements: string
     nextPlans: string
     remark: string
@@ -119,7 +129,7 @@ export function formValuesToPayload(
     projectPhase: values.projectPhase,
     objectives: values.objectives ?? "",
     keyResults: values.keyResults ?? "",
-    rag: values.rag ?? "",
+    rag: values.rag ? values.rag : null,
     achievements: values.achievements ?? "",
     nextPlans: values.nextPlans ?? "",
     remark: values.remark ?? "",

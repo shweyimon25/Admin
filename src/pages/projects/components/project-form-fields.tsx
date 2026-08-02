@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { STAGE_OPTIONS } from "@/pages/projects/schema/project.constants"
+import { STAGE_OPTIONS, RAG_OPTIONS } from "@/pages/projects/schema/project.constants"
 import type { ProjectFormValues } from "@/pages/projects/schema/project.schema"
 import { cn } from "@/lib/utils"
 
@@ -160,12 +160,28 @@ export function ProjectFormFields({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-rag`}>RAG</Label>
-        <Input
-          id={`${idPrefix}-rag`}
-          placeholder="Enter RAG"
-          className={cn(errors.rag && "border-danger")}
-          {...register("rag")}
+        <Label>RAG</Label>
+        <Controller
+          name="rag"
+          control={control}
+          render={({ field }) => (
+            <Select
+              key={`${idPrefix}-rag-${selectKey ?? "new"}-${field.value ?? ""}`}
+              value={field.value || undefined}
+              onValueChange={field.onChange}
+            >
+              <SelectTrigger className={cn(errors.rag && "border-danger")}>
+                <SelectValue placeholder="Select RAG" />
+              </SelectTrigger>
+              <SelectContent>
+                {RAG_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         />
         {errors.rag && (
           <p className="text-sm text-danger">{errors.rag.message}</p>

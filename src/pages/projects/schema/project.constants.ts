@@ -15,8 +15,11 @@ export const PROJECT_STAGE = [
   "POST_IMPLEMENTATION",
 ] as const
 
+export const PROJECT_RAG = ["RED", "AMBER", "GREEN"] as const
+
 export type ProjectStatus = (typeof PROJECT_STATUS)[number]
 export type ProjectStage = (typeof PROJECT_STAGE)[number]
+export type ProjectRag = (typeof PROJECT_RAG)[number]
 
 export function formatEnumLabel(value: string) {
   return value
@@ -41,6 +44,14 @@ export const STAGE_FILTER_OPTIONS = [
   })),
 ]
 
+export const RAG_FILTER_OPTIONS = [
+  { label: "All", value: "all" },
+  ...PROJECT_RAG.map((value) => ({
+    label: formatEnumLabel(value),
+    value,
+  })),
+]
+
 export const STATUS_OPTIONS = PROJECT_STATUS.map((value) => ({
   label: formatEnumLabel(value),
   value,
@@ -51,12 +62,17 @@ export const STAGE_OPTIONS = PROJECT_STAGE.map((value) => ({
   value,
 }))
 
+export const RAG_OPTIONS = PROJECT_RAG.map((value) => ({
+  label: formatEnumLabel(value),
+  value,
+}))
+
 export const EMPTY_PROJECT_FILTERS = {
   name: "",
   code: "",
   department: "",
   projectPhase: "",
-  rag: "",
+  rag: "all",
   risk: "",
   strategicAlignment: "",
   currentStatus: "",
@@ -66,6 +82,29 @@ export const EMPTY_PROJECT_FILTERS = {
 }
 
 export type ProjectFilters = typeof EMPTY_PROJECT_FILTERS
+
+export function parseProjectRag(
+  value: string | null | undefined
+): ProjectRag | "" {
+  if (!value) return ""
+  const normalized = value.trim().toUpperCase()
+  return PROJECT_RAG.includes(normalized as ProjectRag)
+    ? (normalized as ProjectRag)
+    : ""
+}
+
+export function getProjectRagStyle(rag: string | null | undefined) {
+  switch ((rag ?? "").toUpperCase()) {
+    case "GREEN":
+      return "bg-emerald-500/15 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+    case "AMBER":
+      return "bg-amber-400/20 text-amber-700 border-amber-400/30 dark:text-amber-400"
+    case "RED":
+      return "bg-red-500/15 text-red-700 border-red-500/25 dark:text-red-400"
+    default:
+      return "bg-muted text-muted-foreground border-border"
+  }
+}
 
 /** Badge / chip styles matching project status. */
 export function getProjectStatusStyle(status: string) {
