@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Eye, MoreHorizontal, Package, Pencil } from "lucide-react";
+import { CalendarDays, Eye, MoreHorizontal, Package, Pencil } from "lucide-react";
 import type { Project } from "@/api-config/types";
 import { getProjectOwners } from "@/api-config/services/projects.service";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 interface ProjectColumnActions {
   onView: (project: Project) => void;
   onEdit?: (project: Project) => void;
+  onWeeklyUpdate?: (project: Project) => void;
   canEditProject?: (project: Project) => boolean;
   onViewTasks: (project: Project) => void;
 }
@@ -94,7 +95,7 @@ export function getProjectColumns(
     },
     {
       id: "owners",
-      header: "Owners",
+      header: "Project managers",
       cell: ({ row }) => (
         <div className="min-w-[180px] max-w-[260px]">
           <ProjectOwnerChips
@@ -198,6 +199,15 @@ export function getProjectColumns(
                 <DropdownMenuItem onClick={() => actions.onEdit?.(row.original)}>
                   <Pencil className="h-4 w-4" />
                   Edit
+                </DropdownMenuItem>
+              )}
+            {actions?.onWeeklyUpdate &&
+              (actions.canEditProject?.(row.original) ?? true) && (
+                <DropdownMenuItem
+                  onClick={() => actions.onWeeklyUpdate?.(row.original)}
+                >
+                  <CalendarDays className="h-4 w-4" />
+                  Weekly Update
                 </DropdownMenuItem>
               )}
             <DropdownMenuItem

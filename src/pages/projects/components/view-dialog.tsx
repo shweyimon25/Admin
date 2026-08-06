@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react"
 import type { Project } from "@/api-config/types"
 import { getProjectOwners } from "@/api-config/services/projects.service"
 import { Badge } from "@/components/ui/badge"
@@ -26,6 +27,8 @@ interface ViewProjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   project: Project | null
+  canEdit?: boolean
+  onWeeklyUpdate?: () => void
 }
 
 function getStageStyle(stage: string) {
@@ -49,6 +52,8 @@ export function ViewProjectDialog({
   open,
   onOpenChange,
   project,
+  canEdit = false,
+  onWeeklyUpdate,
 }: ViewProjectDialogProps) {
   const owners = project ? getProjectOwners(project) : []
 
@@ -57,9 +62,7 @@ export function ViewProjectDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader className="mb-3">
           <DialogTitle>Project Details</DialogTitle>
-          <DialogDescription>
-            Details for this project.
-          </DialogDescription>
+          <DialogDescription>Details for this project.</DialogDescription>
         </DialogHeader>
 
         {project && (
@@ -124,10 +127,8 @@ export function ViewProjectDialog({
               fullWidth
             />
             <ViewDetailItem
-              label="Owners"
-              value={
-                <ProjectOwnerChips owners={owners} showAll />
-              }
+              label="Project managers"
+              value={<ProjectOwnerChips owners={owners} showAll />}
               fullWidth
             />
             <ViewDetailItem
@@ -205,7 +206,18 @@ export function ViewProjectDialog({
           </ViewDetailGrid>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:gap-0">
+          {canEdit && onWeeklyUpdate ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onWeeklyUpdate}
+              className="gap-1.5"
+            >
+              <CalendarDays className="h-4 w-4" />
+              Weekly Update
+            </Button>
+          ) : null}
           <Button type="button" onClick={() => onOpenChange(false)}>
             Close
           </Button>

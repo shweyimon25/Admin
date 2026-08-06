@@ -32,7 +32,9 @@ export const projectSchema = z.object({
   stage: z.enum(PROJECT_STAGE as unknown as [ProjectStage, ...ProjectStage[]], {
     message: "Stage is required",
   }),
-  ownerIds: z.array(z.number()).min(1, "Select at least one owner"),
+  ownerIds: z
+    .array(z.number())
+    .min(1, "Select at least one project manager"),
   /** Edit-only: toggle project CLOSE status. */
   closed: z.boolean().optional(),
 })
@@ -151,4 +153,38 @@ export function formValuesToPayload(
   }
 
   return payload
+}
+
+export type ProjectFieldKey = "achievements" | "nextPlans" | "remark"
+
+export const PROJECT_FIELD_META: Record<
+  ProjectFieldKey,
+  { label: string; placeholder: string }
+> = {
+  achievements: {
+    label: "Achievements",
+    placeholder: "Enter achievements",
+  },
+  nextPlans: {
+    label: "Next Plans",
+    placeholder: "Enter next plans",
+  },
+  remark: {
+    label: "Remark",
+    placeholder: "Enter remark",
+  },
+}
+
+/** Full update payload from a project, with optional single-field override. */
+export function projectToPayload(
+  project: Project,
+  patch?: Partial<Pick<Project, ProjectFieldKey>>
+) {
+  const formValues = projectToFormValues(project)
+  return formValuesToPayload({
+    ...formValues,
+    achievements: patch?.achievements ?? formValues.achievements,
+    nextPlans: patch?.nextPlans ?? formValues.nextPlans,
+    remark: patch?.remark ?? formValues.remark,
+  })
 }

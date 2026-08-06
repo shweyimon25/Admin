@@ -11,15 +11,29 @@ export const profileSchema = z
     password: z.string().optional(),
     passwordConfirm: z.string().optional(),
   })
-  .refine(
-    (data) => {
-      if (!data.password && !data.passwordConfirm) return true
-      return data.password === data.passwordConfirm
-    },
-    {
-      message: "Passwords do not match",
-      path: ["passwordConfirm"],
+  .superRefine((data, ctx) => {
+    const password = data.password?.trim() ?? ""
+    const passwordConfirm = data.passwordConfirm?.trim() ?? ""
+
+    if (!password && !passwordConfirm) return
+
+    if (password && !passwordConfirm) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Confirm password is required",
+        path: ["passwordConfirm"],
+      })
+      return
     }
-  )
+
+    if (password !== passwordConfirm) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Passwords do not match",
+        path: ["passwordConfirm"],
+      })
+    }
+  })
 
 export type ProfileFormValues = z.infer<typeof profileSchema>
+

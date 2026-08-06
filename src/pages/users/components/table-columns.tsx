@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Eye, MoreHorizontal, Pencil } from "lucide-react"
 import type { User } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatDate } from "@/lib/format-date"
+import { resolveMediaUrl } from "@/lib/media"
 
 interface UserColumnActions {
   onView: (user: User) => void
@@ -36,6 +38,36 @@ function getStatusStyle(status: string) {
   }
 }
 
+function UserAvatar({
+  name,
+  profileCover,
+}: Pick<User, "name" | "profileCover">) {
+  const imageSrc = resolveMediaUrl(profileCover)
+  const [imageFailed, setImageFailed] = useState(false)
+
+  useEffect(() => {
+    setImageFailed(false)
+  }, [imageSrc])
+
+  return (
+    <Avatar className="h-8 w-8 shrink-0">
+      {imageSrc && !imageFailed ? (
+        <AvatarImage
+          src={imageSrc}
+          alt={name}
+          className="object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : null}
+      {(!imageSrc || imageFailed) && (
+        <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium">
+          {getInitials(name)}
+        </AvatarFallback>
+      )}
+    </Avatar>
+  )
+}
+
 export function getUserColumns(
   pageIndex = 0,
   pageSize = 10,
@@ -56,11 +88,10 @@ export function getUserColumns(
       header: "Name",
       cell: ({ row }) => (
         <div className="flex items-center gap-3 min-w-[180px]">
-          <Avatar className="h-8 w-8 shrink-0">
-            <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium">
-              {getInitials(row.original.name)}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            name={row.original.name}
+            profileCover={row.original.profileCover}
+          />
           <span className="font-medium">{row.original.name}</span>
         </div>
       ),

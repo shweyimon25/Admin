@@ -23,6 +23,7 @@ import {
 import { getProjectColumns } from "@/pages/projects/components/table-columns"
 import { CreateProjectDialog } from "@/pages/projects/components/create-dialog"
 import { EditProjectDialog } from "@/pages/projects/components/edit-dialog"
+import { WeeklyUpdateDialog } from "@/pages/projects/components/weekly-update-dialog"
 import { ViewProjectDialog } from "@/pages/projects/components/view-dialog"
 import { ProjectTasksDialog } from "@/pages/projects/components/project-tasks-dialog"
 import {
@@ -69,9 +70,12 @@ export function ProjectsTable() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [weeklyUpdateDialogOpen, setWeeklyUpdateDialogOpen] = useState(false)
   const [tasksDialogOpen, setTasksDialogOpen] = useState(false)
   const [viewingProject, setViewingProject] = useState<Project | null>(null)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
+  const [weeklyUpdateProject, setWeeklyUpdateProject] =
+    useState<Project | null>(null)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
   useEffect(() => {
@@ -141,6 +145,19 @@ export function ProjectsTable() {
     if (!canEditProject(project)) return
     setEditingProject(project)
     setEditDialogOpen(true)
+  }
+
+  const handleWeeklyUpdate = (project: Project) => {
+    if (!canEditProject(project)) return
+    setWeeklyUpdateProject(project)
+    setWeeklyUpdateDialogOpen(true)
+  }
+
+  const handleWeeklyUpdated = (project: Project) => {
+    setWeeklyUpdateProject(project)
+    if (viewingProject?.id === project.id) {
+      setViewingProject(project)
+    }
   }
 
   const handleViewTasks = (project: Project) => {
@@ -254,14 +271,14 @@ export function ProjectsTable() {
             />
           </FilterField>
 
-          <FilterField label="Owner">
+          <FilterField label="Project manager">
             <Select
               value={draftFilters.ownerId}
               onValueChange={(value) => updateDraft("ownerId", value)}
               disabled={ownersLoading}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select owner" />
+                <SelectValue placeholder="Select project manager" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
@@ -329,6 +346,7 @@ export function ProjectsTable() {
             {
               onView: handleView,
               onEdit: handleEdit,
+              onWeeklyUpdate: handleWeeklyUpdate,
               canEditProject,
               onViewTasks: handleViewTasks,
             },
@@ -355,12 +373,28 @@ export function ProjectsTable() {
         open={viewDialogOpen}
         onOpenChange={setViewDialogOpen}
         project={viewingProject}
+        canEdit={viewingProject ? canEditProject(viewingProject) : false}
+        onWeeklyUpdate={() => {
+          if (!viewingProject) return
+          setViewDialogOpen(false)
+          handleWeeklyUpdate(viewingProject)
+        }}
       />
 
       <EditProjectDialog
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         project={editingProject}
+      />
+
+      <WeeklyUpdateDialog
+        open={weeklyUpdateDialogOpen}
+        onOpenChange={(open) => {
+          setWeeklyUpdateDialogOpen(open)
+          if (!open) setWeeklyUpdateProject(null)
+        }}
+        project={weeklyUpdateProject}
+        onUpdated={handleWeeklyUpdated}
       />
 
       <ProjectTasksDialog

@@ -58,10 +58,16 @@ export function EditProjectDialog({
     updateProject(
       {
         id: project.id,
-        payload: formValuesToPayload(values, {
-          applyCloseStatus: true,
-          previousStatus: project.status,
-        }),
+        payload: {
+          ...formValuesToPayload(values, {
+            applyCloseStatus: true,
+            previousStatus: project.status,
+          }),
+          // Edited only via Project Details field dialogs.
+          achievements: project.achievements ?? "",
+          nextPlans: project.nextPlans ?? "",
+          remark: project.remark ?? "",
+        },
       },
       { onSuccess: () => onOpenChange(false) }
     )

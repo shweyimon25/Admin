@@ -30,12 +30,7 @@ interface ProjectFormFieldsProps {
 const richTextFields: Array<{
   name: keyof Pick<
     ProjectFormValues,
-    | "objectives"
-    | "keyResults"
-    | "achievements"
-    | "nextPlans"
-    | "keyProjects"
-    | "remark"
+    "objectives" | "keyResults" | "keyProjects"
   >
   label: string
   placeholder: string
@@ -51,24 +46,9 @@ const richTextFields: Array<{
     placeholder: "Enter key results",
   },
   {
-    name: "achievements",
-    label: "Achievements",
-    placeholder: "Enter achievements",
-  },
-  {
-    name: "nextPlans",
-    label: "Next Plans",
-    placeholder: "Enter next plans",
-  },
-  {
     name: "keyProjects",
     label: "Key Projects",
     placeholder: "Enter key projects",
-  },
-  {
-    name: "remark",
-    label: "Remark",
-    placeholder: "Enter remark",
   },
 ]
 
@@ -201,7 +181,7 @@ export function ProjectFormFields({
         )}
       </div>
 
-      <div className="space-y-2">
+      {/* <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-strategic-alignment`}>
           Strategic Alignment
         </Label>
@@ -216,13 +196,13 @@ export function ProjectFormFields({
             {errors.strategicAlignment.message}
           </p>
         )}
-      </div>
+      </div> */}
 
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-current-status`}>Current Status</Label>
+        <Label htmlFor={`${idPrefix}-current-status`}>Status</Label>
         <Input
           id={`${idPrefix}-current-status`}
-          placeholder="Enter current status"
+          placeholder="Enter status"
           className={cn(errors.currentStatus && "border-danger")}
           {...register("currentStatus")}
         />
@@ -232,7 +212,7 @@ export function ProjectFormFields({
       </div>
 
       <div className="space-y-2 sm:col-span-2">
-        <Label>Owners</Label>
+        <Label>Project managers</Label>
         <Controller
           name="ownerIds"
           control={control}
@@ -241,11 +221,15 @@ export function ProjectFormFields({
               options={ownerOptions}
               value={(field.value ?? []).map(String)}
               onChange={(next) => field.onChange(next.map((id) => Number(id)))}
-              placeholder={usersLoading ? "Loading owners..." : "Select owners"}
-              searchPlaceholder="Search owners..."
+              placeholder={
+                usersLoading
+                  ? "Loading project managers..."
+                  : "Select project managers"
+              }
+              searchPlaceholder="Search project managers..."
               emptyText={
                 usersLoading
-                  ? "Loading owners..."
+                  ? "Loading project managers..."
                   : "No project managers available"
               }
               disabled={usersLoading}

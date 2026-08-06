@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { LogOut, Settings, User } from "lucide-react"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useProfile, useSignOut } from "@/api-config/queries/auth.queries"
+import { resolveMediaUrl } from "@/lib/media"
 import { cn } from "@/lib/utils"
 
 type UserMenuProps = {
@@ -36,6 +37,7 @@ export function UserMenu({
   const name = profile?.name ?? "User"
   const email = profile?.email ?? ""
   const initials = profile ? getInitials(profile.name) : "U"
+  const avatarSrc = resolveMediaUrl(profile?.profileCover)
   const isHeader = variant === "header"
 
   return (
@@ -55,18 +57,26 @@ export function UserMenu({
           aria-label="User menu"
         >
           <Avatar className={cn("shrink-0", isHeader ? "h-8 w-8" : "h-9 w-9")}>
-            <AvatarFallback
-              className={cn(
-                "font-medium",
-                isHeader ? "bg-primary/20 text-primary text-xs" : "text-sm",
-                !isHeader &&
-                  (collapsed
-                    ? "bg-muted text-foreground"
-                    : "bg-primary/20 text-primary")
-              )}
-            >
-              {initials}
-            </AvatarFallback>
+            {avatarSrc ? (
+              <AvatarImage
+                src={avatarSrc}
+                alt={name}
+                className="object-cover"
+              />
+            ) : (
+              <AvatarFallback
+                className={cn(
+                  "font-medium",
+                  isHeader ? "bg-primary/20 text-primary text-xs" : "text-sm",
+                  !isHeader &&
+                    (collapsed
+                      ? "bg-muted text-foreground"
+                      : "bg-primary/20 text-primary")
+                )}
+              >
+                {initials}
+              </AvatarFallback>
+            )}
           </Avatar>
           {!isHeader && !collapsed && (
             <div className="min-w-0 flex-1">
@@ -86,9 +96,17 @@ export function UserMenu({
         <DropdownMenuLabel className="font-normal">
           <div className="flex items-center gap-3">
             <Avatar className="h-9 w-9 shrink-0">
-              <AvatarFallback className="bg-primary/20 text-primary text-sm font-medium">
-                {initials}
-              </AvatarFallback>
+              {avatarSrc ? (
+                <AvatarImage
+                  src={avatarSrc}
+                  alt={name}
+                  className="object-cover"
+                />
+              ) : (
+                <AvatarFallback className="bg-primary/20 text-primary text-sm font-medium">
+                  {initials}
+                </AvatarFallback>
+              )}
             </Avatar>
             <div className="flex min-w-0 flex-col space-y-1">
               <p className="truncate text-sm font-medium leading-none">{name}</p>

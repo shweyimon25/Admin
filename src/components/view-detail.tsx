@@ -18,7 +18,7 @@ export function ViewDetailItem({
   fullWidth,
   className,
 }: {
-  label: string
+  label: React.ReactNode
   value?: React.ReactNode
   fullWidth?: boolean
   className?: string
@@ -28,11 +28,17 @@ export function ViewDetailItem({
     value === "" ||
     (typeof value === "string" && value.trim() === "")
 
+  const isPlainLabel = typeof label === "string"
+
   return (
     <div className={cn(fullWidth && "sm:col-span-2", className)}>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
+      {isPlainLabel ? (
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+      ) : (
+        <div>{label}</div>
+      )}
       <div className="mt-1 text-sm text-foreground break-words">
         {isEmpty ? (
           <span className="text-muted-foreground">—</span>

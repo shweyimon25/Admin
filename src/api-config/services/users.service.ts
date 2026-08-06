@@ -12,6 +12,7 @@ export interface User {
   email: string
   employeeId: string
   status: string
+  profileCover?: string | null
   role: UserRole
   createdAt: string
   updatedAt: string
