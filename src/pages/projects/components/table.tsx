@@ -29,7 +29,6 @@ import { ProjectTasksDialog } from "@/pages/projects/components/project-tasks-di
 import {
   EMPTY_PROJECT_FILTERS,
   RAG_FILTER_OPTIONS,
-  STAGE_FILTER_OPTIONS,
   STATUS_FILTER_OPTIONS,
   type ProjectFilters,
 } from "@/pages/projects/schema/project.constants"
@@ -50,11 +49,8 @@ function buildQueryParams(
     department: appliedFilters.department || undefined,
     projectPhase: appliedFilters.projectPhase || undefined,
     rag: selectValue(appliedFilters.rag),
-    risk: appliedFilters.risk || undefined,
     strategicAlignment: appliedFilters.strategicAlignment || undefined,
-    currentStatus: appliedFilters.currentStatus || undefined,
     status: selectValue(appliedFilters.status),
-    stage: selectValue(appliedFilters.stage),
     ownerId: selectValue(appliedFilters.ownerId),
   }
 }
@@ -242,15 +238,6 @@ export function ProjectsTable() {
             </Select>
           </FilterField>
 
-          <FilterField label="Risk">
-            <Input
-              placeholder="Enter risk"
-              className="h-10 bg-background"
-              value={draftFilters.risk}
-              onChange={(e) => updateDraft("risk", e.target.value)}
-            />
-          </FilterField>
-
           <FilterField label="Strategic Alignment">
             <Input
               placeholder="Enter strategic alignment"
@@ -259,15 +246,6 @@ export function ProjectsTable() {
               onChange={(e) =>
                 updateDraft("strategicAlignment", e.target.value)
               }
-            />
-          </FilterField>
-
-          <FilterField label="Current Status">
-            <Input
-              placeholder="Enter current status"
-              className="h-10 bg-background"
-              value={draftFilters.currentStatus}
-              onChange={(e) => updateDraft("currentStatus", e.target.value)}
             />
           </FilterField>
 
@@ -309,23 +287,6 @@ export function ProjectsTable() {
             </Select>
           </FilterField>
 
-          <FilterField label="Stage">
-            <Select
-              value={draftFilters.stage}
-              onValueChange={(value) => updateDraft("stage", value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select stage" />
-              </SelectTrigger>
-              <SelectContent>
-                {STAGE_FILTER_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FilterField>
         </DataTableFilterPanel>
       )}
 

@@ -32,7 +32,7 @@ export interface Project {
   remark: string | null
   department: string
   keyProjects: string | null
-  projectPhase: string
+  projectPhase: string | null
   objectives: string | null
   keyResults: string | null
   rag: string | null
@@ -66,7 +66,7 @@ export interface ProjectListParams extends PaginationParams {
 export interface ProjectPayload {
   name: string
   department: string
-  projectPhase: string
+  projectPhase: string | null
   objectives: string
   keyResults: string
   rag: string | null

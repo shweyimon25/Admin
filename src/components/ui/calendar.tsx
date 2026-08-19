@@ -1,16 +1,55 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker } from "react-day-picker"
+import { DayPicker, type DropdownProps } from "react-day-picker"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
+
+function CalendarDropdown({ value, onChange, options, disabled }: DropdownProps) {
+  const selected = options?.find((option) => option.value === Number(value))
+
+  return (
+    <Select
+      value={selected ? String(selected.value) : undefined}
+      onValueChange={(next) => {
+        onChange?.({
+          target: { value: next },
+        } as React.ChangeEvent<HTMLSelectElement>)
+      }}
+      disabled={disabled}
+    >
+      <SelectTrigger className="h-8 w-fit min-w-[5.5rem] gap-1 px-2 text-sm font-medium">
+        <SelectValue>{selected?.label}</SelectValue>
+      </SelectTrigger>
+      <SelectContent className="z-[260] max-h-64" position="popper">
+        {options?.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={String(option.value)}
+            disabled={option.disabled}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 function Calendar({
   className,
   classNames,
   showOutsideDays = true,
   captionLayout = "label",
+  components,
   ...props
 }: CalendarProps) {
   return (
@@ -38,10 +77,6 @@ function Calendar({
           "pointer-events-auto absolute right-0 z-20 h-7 w-7 bg-transparent p-0 opacity-70 hover:opacity-100"
         ),
         dropdowns: "relative z-10 flex h-8 items-center justify-center gap-1.5",
-        dropdown_root:
-          "relative inline-flex items-center rounded-md border border-input bg-background shadow-sm focus-within:ring-1 focus-within:ring-ring",
-        dropdown:
-          "absolute inset-0 z-10 cursor-pointer opacity-0",
         month_grid: "w-full border-collapse",
         weekdays: "flex",
         weekday:
@@ -74,6 +109,8 @@ function Calendar({
             />
           )
         },
+        Dropdown: CalendarDropdown,
+        ...components,
       }}
       {...props}
     />

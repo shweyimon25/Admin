@@ -36,14 +36,6 @@ export const STATUS_FILTER_OPTIONS = [
   })),
 ]
 
-export const STAGE_FILTER_OPTIONS = [
-  { label: "All", value: "all" },
-  ...PROJECT_STAGE.map((value) => ({
-    label: formatEnumLabel(value),
-    value,
-  })),
-]
-
 export const RAG_FILTER_OPTIONS = [
   { label: "All", value: "all" },
   ...PROJECT_RAG.map((value) => ({
@@ -53,11 +45,6 @@ export const RAG_FILTER_OPTIONS = [
 ]
 
 export const STATUS_OPTIONS = PROJECT_STATUS.map((value) => ({
-  label: formatEnumLabel(value),
-  value,
-}))
-
-export const STAGE_OPTIONS = PROJECT_STAGE.map((value) => ({
   label: formatEnumLabel(value),
   value,
 }))
@@ -73,11 +60,8 @@ export const EMPTY_PROJECT_FILTERS = {
   department: "",
   projectPhase: "",
   rag: "all",
-  risk: "",
   strategicAlignment: "",
-  currentStatus: "",
   status: "all",
-  stage: "all",
   ownerId: "all",
 }
 

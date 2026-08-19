@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   tasksService,
   type TaskListParams,
+  type SubtaskPayload,
   type TaskPayload,
 } from "@/api-config/services/tasks.service"
 import { projectKeys } from "@/api-config/queries/projects.queries"
@@ -51,6 +52,23 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: TaskPayload }) =>
       tasksService.update(id, payload),
+    onSuccess: () => {
+      invalidateTaskRelated(queryClient)
+    },
+  })
+}
+
+export function useCreateSubtask() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      payload,
+    }: {
+      taskId: number
+      payload: SubtaskPayload
+    }) => tasksService.createSubtask(taskId, payload),
     onSuccess: () => {
       invalidateTaskRelated(queryClient)
     },

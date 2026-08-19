@@ -28,23 +28,6 @@ interface ProjectColumnActions {
   onViewTasks: (project: Project) => void;
 }
 
-function getStageStyle(stage: string) {
-  switch (stage.toUpperCase()) {
-    case "INITIATION":
-      return "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:border-sky-800/40";
-    case "PLANNING":
-      return "bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-800/40";
-    case "EXECUTION_AND_IMPLEMENTATION":
-      return "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/30 dark:text-teal-300 dark:border-teal-800/40";
-    case "CLOSING_AND_DONE":
-      return "bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:border-violet-800/40";
-    case "POST_IMPLEMENTATION":
-      return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-600";
-    default:
-      return "bg-muted text-muted-foreground border-border";
-  }
-}
-
 export function getProjectColumns(
   pageIndex = 0,
   pageSize = 10,
@@ -110,7 +93,7 @@ export function getProjectColumns(
       header: "Phase",
       cell: ({ row }) => (
         <span className="text-muted-foreground">
-          {row.original.projectPhase}
+          {row.original.projectPhase || "—"}
         </span>
       ),
     },
@@ -141,21 +124,6 @@ export function getProjectColumns(
             {formatEnumLabel(row.original.status)}
           </Badge>
         </div>
-      ),
-    },
-    {
-      accessorKey: "stage",
-      header: "Stage",
-      cell: ({ row }) => (
-        <Badge
-          variant="outline"
-          className={cn(
-            "font-medium whitespace-nowrap",
-            getStageStyle(row.original.stage),
-          )}
-        >
-          {formatEnumLabel(row.original.stage)}
-        </Badge>
       ),
     },
     {

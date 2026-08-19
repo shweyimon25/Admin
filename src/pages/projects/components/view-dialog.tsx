@@ -31,23 +31,6 @@ interface ViewProjectDialogProps {
   onWeeklyUpdate?: () => void
 }
 
-function getStageStyle(stage: string) {
-  switch (stage.toUpperCase()) {
-    case "INITIATION":
-      return "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:border-sky-800/40"
-    case "PLANNING":
-      return "bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-800/40"
-    case "EXECUTION_AND_IMPLEMENTATION":
-      return "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/30 dark:text-teal-300 dark:border-teal-800/40"
-    case "CLOSING_AND_DONE":
-      return "bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/30 dark:text-violet-300 dark:border-violet-800/40"
-    case "POST_IMPLEMENTATION":
-      return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-600"
-    default:
-      return "bg-muted text-muted-foreground border-border"
-  }
-}
-
 export function ViewProjectDialog({
   open,
   onOpenChange,
@@ -87,7 +70,6 @@ export function ViewProjectDialog({
                 ) : undefined
               }
             />
-            <ViewDetailItem label="Risk" value={project.risk} />
             <ViewDetailItem
               label="Status"
               value={
@@ -99,17 +81,6 @@ export function ViewProjectDialog({
                   )}
                 >
                   {formatEnumLabel(project.status)}
-                </Badge>
-              }
-            />
-            <ViewDetailItem
-              label="Stage"
-              value={
-                <Badge
-                  variant="outline"
-                  className={cn("font-medium", getStageStyle(project.stage))}
-                >
-                  {formatEnumLabel(project.stage)}
                 </Badge>
               }
             />
@@ -179,11 +150,6 @@ export function ViewProjectDialog({
             <ViewDetailItem
               label="Strategic Alignment"
               value={project.strategicAlignment}
-              fullWidth
-            />
-            <ViewDetailItem
-              label="Current Status"
-              value={project.currentStatus}
               fullWidth
             />
             <ViewDetailItem

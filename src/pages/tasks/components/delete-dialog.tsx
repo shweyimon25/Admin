@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import type { Task } from "@/api-config/types"
+import type { Subtask, Task } from "@/api-config/types"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,7 +15,8 @@ import { useToast } from "@/components/ui/toast"
 interface DeleteTaskDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  task: Task | null
+  task: Task | Subtask | null
+  itemLabel?: string
   onDeleted?: () => void
 }
 
@@ -23,6 +24,7 @@ export function DeleteTaskDialog({
   open,
   onOpenChange,
   task,
+  itemLabel = "Task",
   onDeleted,
 }: DeleteTaskDialogProps) {
   const { mutate: deleteTask, isPending } = useDeleteTask()
@@ -34,7 +36,7 @@ export function DeleteTaskDialog({
     deleteTask(task.id, {
       onSuccess: () => {
         toast.success({
-          title: "Task deleted",
+          title: `${itemLabel} deleted`,
           description: `"${task.name}" has been removed.`,
         })
         onDeleted?.()
@@ -47,7 +49,7 @@ export function DeleteTaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete Task</DialogTitle>
+          <DialogTitle>Delete {itemLabel}</DialogTitle>
           <DialogDescription>
             Are you sure you want to delete{" "}
             <span className="font-medium text-foreground">
@@ -78,7 +80,7 @@ export function DeleteTaskDialog({
                 Deleting...
               </>
             ) : (
-              "Delete task"
+              `Delete ${itemLabel.toLowerCase()}`
             )}
           </Button>
         </DialogFooter>

@@ -28,6 +28,8 @@ export type {
 } from "@/api-config/services/projects.service"
 
 export type {
+  Subtask,
+  SubtaskPayload,
   Task,
   TaskPayload,
   TaskListParams,

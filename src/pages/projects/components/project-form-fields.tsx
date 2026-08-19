@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { STAGE_OPTIONS, RAG_OPTIONS } from "@/pages/projects/schema/project.constants"
+import { RAG_OPTIONS } from "@/pages/projects/schema/project.constants"
 import type { ProjectFormValues } from "@/pages/projects/schema/project.schema"
 import { cn } from "@/lib/utils"
 
@@ -111,35 +111,6 @@ export function ProjectFormFields({
       </div>
 
       <div className="space-y-2">
-        <Label>Stage</Label>
-        <Controller
-          name="stage"
-          control={control}
-          render={({ field }) => (
-            <Select
-              key={`${idPrefix}-stage-${selectKey ?? "new"}-${field.value ?? ""}`}
-              value={field.value}
-              onValueChange={field.onChange}
-            >
-              <SelectTrigger className={cn(errors.stage && "border-danger")}>
-                <SelectValue placeholder="Select stage" />
-              </SelectTrigger>
-              <SelectContent>
-                {STAGE_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        {errors.stage && (
-          <p className="text-sm text-danger">{errors.stage.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2">
         <Label>RAG</Label>
         <Controller
           name="rag"
@@ -148,12 +119,15 @@ export function ProjectFormFields({
             <Select
               key={`${idPrefix}-rag-${selectKey ?? "new"}-${field.value ?? ""}`}
               value={field.value || undefined}
-              onValueChange={field.onChange}
+              onValueChange={(value) =>
+                field.onChange(value === "none" ? "" : value)
+              }
             >
               <SelectTrigger className={cn(errors.rag && "border-danger")}>
                 <SelectValue placeholder="Select RAG" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="none">None</SelectItem>
                 {RAG_OPTIONS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -165,49 +139,6 @@ export function ProjectFormFields({
         />
         {errors.rag && (
           <p className="text-sm text-danger">{errors.rag.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-risk`}>Risk</Label>
-        <Input
-          id={`${idPrefix}-risk`}
-          placeholder="Enter risk"
-          className={cn(errors.risk && "border-danger")}
-          {...register("risk")}
-        />
-        {errors.risk && (
-          <p className="text-sm text-danger">{errors.risk.message}</p>
-        )}
-      </div>
-
-      {/* <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-strategic-alignment`}>
-          Strategic Alignment
-        </Label>
-        <Input
-          id={`${idPrefix}-strategic-alignment`}
-          placeholder="Enter strategic alignment"
-          className={cn(errors.strategicAlignment && "border-danger")}
-          {...register("strategicAlignment")}
-        />
-        {errors.strategicAlignment && (
-          <p className="text-sm text-danger">
-            {errors.strategicAlignment.message}
-          </p>
-        )}
-      </div> */}
-
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-current-status`}>Status</Label>
-        <Input
-          id={`${idPrefix}-current-status`}
-          placeholder="Enter status"
-          className={cn(errors.currentStatus && "border-danger")}
-          {...register("currentStatus")}
-        />
-        {errors.currentStatus && (
-          <p className="text-sm text-danger">{errors.currentStatus.message}</p>
         )}
       </div>
 

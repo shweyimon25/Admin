@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Check, Loader2, Pencil, Plus, Trash2, X } from "lucide-react"
-import type { Task, Project } from "@/api-config/types"
+import { Check, ChevronDown, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import type { Project, Subtask, Task } from "@/api-config/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -24,15 +24,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  Card,
+  CardContent,
+} from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   useCreateTask,
+  useCreateSubtask,
   useTasks,
   useUpdateTask,
 } from "@/api-config/queries/tasks.queries"
@@ -62,7 +64,12 @@ interface ProjectTasksDialogProps {
   project: Project | null
 }
 
-type FormMode = "closed" | "create" | "edit"
+type FormMode =
+  | "closed"
+  | "create"
+  | "edit"
+  | "create-subtask"
+  | "edit-subtask"
 
 function getDefaultValues(projectId: number): TaskFormValues {
   return {
@@ -71,6 +78,51 @@ function getDefaultValues(projectId: number): TaskFormValues {
     projectId,
     completedPercentage: Number.NaN,
     status: "OPEN",
+  }
+}
+
+function subtaskToFormValues(
+  subtask: Subtask,
+  projectId: number
+): TaskFormValues {
+  return {
+    name: subtask.name,
+    tac: subtask.tac,
+    projectId,
+    completedPercentage: subtask.completedPercentage,
+    status: subtask.status as TaskStatus,
+  }
+}
+
+function getDerivedStatusFromPercentage(percentage: number): TaskStatus {
+  if (percentage <= 20) return "OPEN"
+  if (percentage <= 40) return "ON_TRACK"
+  if (percentage <= 60) return "INDICATION_OF_DELAY"
+  if (percentage <= 80) return "DELAYED"
+  return "COMPLETED"
+}
+
+function getTaskProgress(task: Task) {
+  const subtasks = task.subtasks ?? []
+
+  if (subtasks.length === 0) {
+    return {
+      completedPercentage: task.completedPercentage ?? 0,
+      status: task.status,
+      derived: false,
+    }
+  }
+
+  const total = subtasks.reduce(
+    (sum, subtask) => sum + (subtask.completedPercentage ?? 0),
+    0
+  )
+  const completedPercentage = total / subtasks.length
+
+  return {
+    completedPercentage,
+    status: getDerivedStatusFromPercentage(completedPercentage),
+    derived: true,
   }
 }
 
@@ -124,9 +176,12 @@ export function ProjectTasksDialog({
   const [formMode, setFormMode] = useState<FormMode>("closed")
   const [editingTask, setEditingTask] =
     useState<Task | null>(null)
+  const [editingSubtask, setEditingSubtask] = useState<Subtask | null>(null)
+  const [parentTask, setParentTask] = useState<Task | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [deletingTask, setDeletingTask] =
     useState<Task | null>(null)
+  const [deletingSubtask, setDeletingSubtask] = useState<Subtask | null>(null)
 
   const { data, isLoading, isError, error } = useTasks(
     project ? { projectId: project.id } : {},
@@ -137,13 +192,17 @@ export function ProjectTasksDialog({
     mutate: createTask,
     isPending: isCreating,
   } = useCreateTask()
+  const {
+    mutate: createSubtask,
+    isPending: isCreatingSubtask,
+  } = useCreateSubtask()
 
   const {
     mutate: updateTask,
     isPending: isUpdating,
   } = useUpdateTask()
 
-  const isPending = isCreating || isUpdating
+  const isPending = isCreating || isCreatingSubtask || isUpdating
 
   const {
     register,
@@ -161,6 +220,10 @@ export function ProjectTasksDialog({
   const status = watch("status")
   const { min: percentageMin, max: percentageMax } =
     getTaskPercentageRange(status)
+  const editingTaskProgress = editingTask ? getTaskProgress(editingTask) : null
+  const isDerivedMainTask =
+    formMode === "edit" &&
+    Boolean(editingTask?.subtasks && editingTask.subtasks.length > 0)
 
   const handleStatusChange = (nextStatus: TaskStatus) => {
     const current = watch("completedPercentage")
@@ -176,6 +239,10 @@ export function ProjectTasksDialog({
     if (!open) {
       setFormMode("closed")
       setEditingTask(null)
+      setEditingSubtask(null)
+      setParentTask(null)
+      setDeletingTask(null)
+      setDeletingSubtask(null)
       return
     }
 
@@ -190,14 +257,19 @@ export function ProjectTasksDialog({
   const projectProgress =
     tasks.length > 0
       ? (liveProject?.totalPercentage ??
-        tasks.reduce((sum, task) => sum + (task.completedPercentage ?? 0), 0) /
+        tasks.reduce(
+          (sum, task) => sum + getTaskProgress(task).completedPercentage,
+          0
+        ) /
           tasks.length)
       : hasLoadedTasks
         ? 0
         : (project?.totalPercentage ?? 0)
   const projectStatus =
     (hasLoadedTasks
-      ? deriveProjectStatusFromTasks(tasks) ??
+      ? deriveProjectStatusFromTasks(
+          tasks.map((task) => getTaskProgress(task))
+        ) ??
         (tasks.length === 0 ? "OPEN" : null)
       : null) ??
     liveProject?.status ??
@@ -207,6 +279,8 @@ export function ProjectTasksDialog({
   const closeForm = () => {
     setFormMode("closed")
     setEditingTask(null)
+    setEditingSubtask(null)
+    setParentTask(null)
     if (project) {
       reset(getDefaultValues(project.id))
     }
@@ -215,6 +289,8 @@ export function ProjectTasksDialog({
   const openCreateForm = () => {
     if (!project || !canManageTasks) return
     setEditingTask(null)
+    setEditingSubtask(null)
+    setParentTask(null)
     reset(getDefaultValues(project.id))
     setFormMode("create")
   }
@@ -222,18 +298,47 @@ export function ProjectTasksDialog({
   const openEditForm = (task: Task) => {
     if (!project || !canManageTasks) return
     setEditingTask(task)
+    setEditingSubtask(null)
+    setParentTask(null)
     reset(taskToFormValues(task))
     setFormMode("edit")
   }
 
+  const openCreateSubtaskForm = (task: Task) => {
+    if (!project || !canManageTasks) return
+    setEditingTask(null)
+    setEditingSubtask(null)
+    setParentTask(task)
+    reset(getDefaultValues(project.id))
+    setFormMode("create-subtask")
+  }
+
+  const openEditSubtaskForm = (subtask: Subtask, task: Task) => {
+    if (!project || !canManageTasks) return
+    setEditingTask(null)
+    setEditingSubtask(subtask)
+    setParentTask(task)
+    reset(subtaskToFormValues(subtask, project.id))
+    setFormMode("edit-subtask")
+  }
+
   const openDeleteDialog = (task: Task) => {
     if (!canManageTasks) return
+    setDeletingSubtask(null)
     setDeletingTask(task)
     setDeleteDialogOpen(true)
   }
 
+  const openDeleteSubtaskDialog = (subtask: Subtask, task: Task) => {
+    if (!canManageTasks) return
+    setParentTask(task)
+    setDeletingTask(null)
+    setDeletingSubtask(subtask)
+    setDeleteDialogOpen(true)
+  }
+
   const onSubmit = (values: TaskFormValues) => {
-    if (!project) return
+    if (!project || isPending) return
 
     const payload = formValuesToPayload({ ...values, projectId: project.id })
 
@@ -245,6 +350,46 @@ export function ProjectTasksDialog({
             toast.success({
               title: "Task updated",
               description: `"${values.name}" has been saved.`,
+            })
+            closeForm()
+          },
+        }
+      )
+      return
+    }
+
+    if (formMode === "edit-subtask" && editingSubtask) {
+      updateTask(
+        { id: editingSubtask.id, payload },
+        {
+          onSuccess: () => {
+            toast.success({
+              title: "Subtask updated",
+              description: `"${values.name}" has been saved.`,
+            })
+            closeForm()
+          },
+        }
+      )
+      return
+    }
+
+    if (formMode === "create-subtask" && parentTask) {
+      createSubtask(
+        {
+          taskId: parentTask.id,
+          payload: {
+            name: payload.name,
+            tac: payload.tac,
+            completedPercentage: payload.completedPercentage,
+            status: payload.status,
+          },
+        },
+        {
+          onSuccess: () => {
+            toast.success({
+              title: "Subtask created",
+              description: `"${values.name}" has been added under "${parentTask.name}".`,
             })
             closeForm()
           },
@@ -274,6 +419,8 @@ export function ProjectTasksDialog({
         if (!next) {
           setFormMode("closed")
           setEditingTask(null)
+          setEditingSubtask(null)
+          setParentTask(null)
         }
         onOpenChange(next)
       }}
@@ -314,54 +461,89 @@ export function ProjectTasksDialog({
               </p>
             </div>
           ) : tasks.length > 0 ? (
-            <div className="max-h-[50vh] overflow-auto rounded-xl border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted hover:bg-muted">
-                    <TableHead className="w-14">No</TableHead>
-                    <TableHead>Task</TableHead>
-                    <TableHead>TAC</TableHead>
-                    <TableHead>Completed</TableHead>
-                    <TableHead>Status</TableHead>
-                    {canManageTasks && (
-                      <TableHead className="w-24 text-right">Actions</TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tasks.map((item, index) => {
-                    const isActive =
-                      formMode === "edit" && editingTask?.id === item.id
+            <div className="max-h-[50vh] space-y-3 overflow-auto pr-1">
+              {tasks.map((item, index) => {
+                const isActive =
+                  formMode === "edit" && editingTask?.id === item.id
+                const isSubtaskTarget =
+                  formMode === "create-subtask" && parentTask?.id === item.id
+                const isSubtaskEditingTarget =
+                  formMode === "edit-subtask" && parentTask?.id === item.id
 
-                    return (
-                      <TableRow
-                        key={item.id}
-                        className={cn(isActive && "bg-primary/5 hover:bg-primary/5")}
-                      >
-                        <TableCell className="font-medium">{index + 1}</TableCell>
-                        <TableCell className="font-medium">
-                          {item.name}
-                        </TableCell>
-                        <TableCell className="text-muted-foreground whitespace-nowrap">
-                          {formatDate(item.tac)}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {formatPercentage(item.completedPercentage)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "font-medium",
-                              getTaskStatusStyle(item.status)
-                            )}
-                          >
-                            {formatEnumLabel(item.status)}
-                          </Badge>
-                        </TableCell>
-                        {canManageTasks && (
-                          <TableCell>
+                return (
+                  <Collapsible
+                    key={item.id}
+                    defaultOpen={
+                      Boolean(item.subtasks?.length) ||
+                      isSubtaskTarget ||
+                      isSubtaskEditingTarget
+                    }
+                  >
+                    <Card
+                      className={cn(
+                        "overflow-hidden border-border/80",
+                        (isActive || isSubtaskTarget || isSubtaskEditingTarget) &&
+                          "border-primary/40 bg-primary/[0.03]"
+                      )}
+                    >
+                      <CardContent className="p-0">
+                        <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+                          <CollapsibleTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              className="group h-auto flex-1 justify-start px-0 py-0 text-left hover:bg-transparent"
+                            >
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-3">
+                                  <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" />
+                                  <span className="text-sm font-medium text-muted-foreground">
+                                    {index + 1}
+                                  </span>
+                                  <p className="font-semibold text-foreground">
+                                    {item.name}
+                                  </p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                                  <span>TAC {formatDate(item.tac)}</span>
+                                  <span>
+                                    {formatPercentage(
+                                      getTaskProgress(item).completedPercentage
+                                    )}
+                                  </span>
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "font-medium",
+                                      getTaskStatusStyle(getTaskProgress(item).status)
+                                    )}
+                                  >
+                                    {formatEnumLabel(getTaskProgress(item).status)}
+                                  </Badge>
+                                  <span className="text-xs">
+                                    {item.subtasks?.length ?? 0} subtask(s)
+                                  </span>
+                                </div>
+                              </div>
+                            </Button>
+                          </CollapsibleTrigger>
+
+                          {canManageTasks ? (
                             <div className="flex items-center justify-end gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className={cn(
+                                  "h-8 w-8",
+                                  isSubtaskTarget &&
+                                    "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                                )}
+                                onClick={() => openCreateSubtaskForm(item)}
+                                aria-label={`Add subtask to ${item.name}`}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </Button>
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -387,241 +569,109 @@ export function ProjectTasksDialog({
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+                          ) : null}
+                        </div>
+
+                        <CollapsibleContent className="space-y-2 px-4 py-3">
+                          {item.subtasks && item.subtasks.length > 0 ? (
+                            item.subtasks.map(
+                              (subtask: NonNullable<Task["subtasks"]>[number]) => (
+                                <div
+                                  key={subtask.id}
+                                  className="rounded-lg border bg-background px-3 py-2"
+                                >
+                                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                      <p className="font-medium text-foreground">
+                                        {subtask.name}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        TAC {formatDate(subtask.tac)}
+                                      </p>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-sm font-medium tabular-nums text-foreground">
+                                        {formatPercentage(
+                                          subtask.completedPercentage
+                                        )}
+                                      </span>
+                                      <Badge
+                                        variant="outline"
+                                        className={cn(
+                                          "font-medium",
+                                          getTaskStatusStyle(subtask.status)
+                                        )}
+                                      >
+                                        {formatEnumLabel(subtask.status)}
+                                      </Badge>
+                                      {canManageTasks ? (
+                                        <>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className={cn(
+                                              "h-8 w-8",
+                                              formMode === "edit-subtask" &&
+                                                editingSubtask?.id === subtask.id &&
+                                                "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                                            )}
+                                            onClick={() =>
+                                              openEditSubtaskForm(subtask, item)
+                                            }
+                                            aria-label={`Edit ${subtask.name}`}
+                                          >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                          </Button>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                            onClick={() =>
+                                              openDeleteSubtaskDialog(subtask, item)
+                                            }
+                                            aria-label={`Delete ${subtask.name}`}
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          </Button>
+                                        </>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                </div>
+                              )
+                            )
+                          ) : (
+                            <div className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
+                              No subtasks yet.
+                            </div>
+                          )}
+                        </CollapsibleContent>
+                      </CardContent>
+                    </Card>
+                  </Collapsible>
+                )
+              })}
             </div>
           ) : null}
 
           {!isLoading && !isError && canManageTasks && (
             <div
               className={cn(
-                "overflow-hidden rounded-xl border transition-all duration-300 ease-out",
-                isFormOpen
-                  ? "border-primary/30 bg-primary/[0.03] shadow-sm"
-                  : "border-dashed border-border hover:border-primary/40 hover:bg-accent/40"
+                "overflow-hidden rounded-xl border border-dashed border-border transition-colors hover:border-primary/40 hover:bg-accent/40"
               )}
             >
-              {!isFormOpen ? (
-                <button
-                  type="button"
-                  onClick={openCreateForm}
-                  className="flex w-full items-center justify-center gap-2 px-4 py-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Plus className="h-4 w-4" />
-                  </span>
-                  Add new task
-                </button>
-              ) : (
-                <form
-                  onSubmit={handleSubmit(onSubmit)}
-                  className="animate-in fade-in-0 slide-in-from-top-2 space-y-4 p-4 duration-300"
-                  noValidate
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {formMode === "edit"
-                          ? "Edit task"
-                          : "New task"}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formMode === "edit"
-                          ? `Updating “${editingTask?.name}”`
-                          : `Linked to ${project?.name}`}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 shrink-0"
-                      onClick={closeForm}
-                      disabled={isPending}
-                      aria-label="Close form"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="project-task-name">
-                        Task
-                      </Label>
-                      <Input
-                        id="project-task-name"
-                        placeholder="UAT completion - final"
-                        className={cn(
-                          "bg-background",
-                          errors.name && "border-danger"
-                        )}
-                        autoFocus
-                        {...register("name")}
-                      />
-                      {errors.name && (
-                        <p className="text-sm text-danger">
-                          {errors.name.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="project-task-tac">TAC</Label>
-                      <Controller
-                        name="tac"
-                        control={control}
-                        render={({ field }) => (
-                          <DatePicker
-                            id="project-task-tac"
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
-                            placeholder="Select TAC date"
-                            className={cn(
-                              "bg-background",
-                              errors.tac && "border-danger"
-                            )}
-                          />
-                        )}
-                      />
-                      {errors.tac && (
-                        <p className="text-sm text-danger">
-                          {errors.tac.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Status</Label>
-                      <Controller
-                        name="status"
-                        control={control}
-                        render={({ field }) => (
-                          <Select
-                            key={`status-${editingTask?.id ?? "new"}-${field.value}`}
-                            value={field.value}
-                            onValueChange={(value) =>
-                              handleStatusChange(value as TaskStatus)
-                            }
-                          >
-                            <SelectTrigger
-                              className={cn(
-                                "bg-background",
-                                errors.status && "border-danger"
-                              )}
-                            >
-                              <SelectValue placeholder="Select status" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {TASK_STATUS_OPTIONS.map((option) => (
-                                <SelectItem
-                                  key={option.value}
-                                  value={option.value}
-                                >
-                                  {option.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                      {errors.status && (
-                        <p className="text-sm text-danger">
-                          {errors.status.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="project-task-percent">
-                        Completed %
-                      </Label>
-                      <Controller
-                        name="completedPercentage"
-                        control={control}
-                        render={({ field }) => (
-                          <Input
-                            id="project-task-percent"
-                            type="number"
-                            min={percentageMin}
-                            max={percentageMax}
-                            step={1}
-                            placeholder={`${percentageMin}–${percentageMax}`}
-                            className={cn(
-                              "bg-background",
-                              errors.completedPercentage && "border-danger"
-                            )}
-                            value={
-                              field.value === undefined ||
-                              Number.isNaN(field.value)
-                                ? ""
-                                : field.value
-                            }
-                            onChange={(event) => {
-                              const raw = event.target.value
-                              field.onChange(
-                                raw === "" ? Number.NaN : Number(raw)
-                              )
-                            }}
-                            onBlur={field.onBlur}
-                            onFocus={(event) => event.currentTarget.select()}
-                            name={field.name}
-                            ref={field.ref}
-                          />
-                        )}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Allowed range for this status: {percentageMin}%–
-                        {percentageMax}%
-                      </p>
-                      {errors.completedPercentage && (
-                        <p className="text-sm text-danger">
-                          {errors.completedPercentage.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={closeForm}
-                      disabled={isPending}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={isPending}
-                      className="gap-2"
-                    >
-                      {isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          {formMode === "edit" ? "Saving..." : "Creating..."}
-                        </>
-                      ) : formMode === "edit" ? (
-                        <>
-                          <Check className="h-4 w-4" />
-                          Save changes
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-4 w-4" />
-                          Create task
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </form>
-              )}
+              <button
+                type="button"
+                onClick={openCreateForm}
+                className="flex w-full items-center justify-center gap-2 px-4 py-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Plus className="h-4 w-4" />
+                </span>
+                Add new task
+              </button>
             </div>
           )}
         </div>
@@ -638,18 +688,226 @@ export function ProjectTasksDialog({
       </DialogContent>
     </Dialog>
 
+    <Dialog open={isFormOpen} onOpenChange={(next) => {
+      if (!next) closeForm()
+    }}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>
+            {formMode === "edit"
+              ? "Edit task"
+              : formMode === "edit-subtask"
+                ? "Edit subtask"
+              : formMode === "create-subtask"
+                ? "New subtask"
+                : "New task"}
+          </DialogTitle>
+          <DialogDescription>
+            {formMode === "edit"
+              ? `Updating "${editingTask?.name}".`
+              : formMode === "edit-subtask"
+                ? `Updating "${editingSubtask?.name}" under ${parentTask?.name}.`
+              : formMode === "create-subtask"
+                ? `Linked to ${parentTask?.name}.`
+                : `Create a new task for ${project?.name}.`}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="project-task-name">Task</Label>
+              <Input
+                id="project-task-name"
+                placeholder="UAT completion - final"
+                className={cn("bg-background", errors.name && "border-danger")}
+                autoFocus
+                {...register("name")}
+              />
+              {errors.name && (
+                <p className="text-sm text-danger">{errors.name.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="project-task-tac">TAC</Label>
+              <Controller
+                name="tac"
+                control={control}
+                render={({ field }) => (
+                  <DatePicker
+                    id="project-task-tac"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    placeholder="Select TAC date"
+                    className={cn("bg-background", errors.tac && "border-danger")}
+                  />
+                )}
+              />
+              {errors.tac && (
+                <p className="text-sm text-danger">{errors.tac.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    key={`status-${editingTask?.id ?? "new"}-${field.value}`}
+                    value={
+                      isDerivedMainTask && editingTaskProgress
+                        ? editingTaskProgress.status
+                        : field.value
+                    }
+                    onValueChange={(value) =>
+                      handleStatusChange(value as TaskStatus)
+                    }
+                    disabled={isDerivedMainTask}
+                  >
+                    <SelectTrigger
+                      className={cn("bg-background", errors.status && "border-danger")}
+                    >
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TASK_STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.status && (
+                <p className="text-sm text-danger">{errors.status.message}</p>
+              )}
+              {isDerivedMainTask ? (
+                <p className="text-xs text-muted-foreground">
+                  Status is calculated from all subtasks.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="project-task-percent">Completed %</Label>
+              <Controller
+                name="completedPercentage"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    id="project-task-percent"
+                    type="number"
+                    min={percentageMin}
+                    max={percentageMax}
+                    step={1}
+                    placeholder={`${percentageMin}–${percentageMax}`}
+                    className={cn(
+                      "bg-background",
+                      errors.completedPercentage && "border-danger"
+                    )}
+                    value={
+                      isDerivedMainTask && editingTaskProgress
+                        ? editingTaskProgress.completedPercentage
+                        : field.value === undefined || Number.isNaN(field.value)
+                        ? ""
+                        : field.value
+                    }
+                    onChange={(event) => {
+                      const raw = event.target.value
+                      field.onChange(raw === "" ? Number.NaN : Number(raw))
+                    }}
+                    onBlur={field.onBlur}
+                    onFocus={(event) => event.currentTarget.select()}
+                    name={field.name}
+                    ref={field.ref}
+                    disabled={isDerivedMainTask}
+                  />
+                )}
+              />
+              <p className="text-xs text-muted-foreground">
+                Allowed range for this status: {percentageMin}%–{percentageMax}%
+              </p>
+              {isDerivedMainTask ? (
+                <p className="text-xs text-muted-foreground">
+                  Main task percentage is the average of all subtask percentages.
+                  It reaches 100% only when all subtasks reach 100%.
+                </p>
+              ) : null}
+              {errors.completedPercentage && (
+                <p className="text-sm text-danger">
+                  {errors.completedPercentage.message}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={closeForm}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending} className="gap-2">
+              {isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {formMode === "edit" || formMode === "edit-subtask"
+                    ? "Saving..."
+                    : "Creating..."}
+                </>
+              ) : formMode === "edit" || formMode === "edit-subtask" ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  Save changes
+                </>
+              ) : formMode === "create-subtask" ? (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Create subtask
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Create task
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+
       <DeleteTaskDialog
         open={deleteDialogOpen}
         onOpenChange={(next) => {
           setDeleteDialogOpen(next)
-          if (!next) setDeletingTask(null)
+          if (!next) {
+            setDeletingTask(null)
+            setDeletingSubtask(null)
+          }
         }}
-        task={deletingTask}
+        task={deletingSubtask ?? deletingTask}
+        itemLabel={deletingSubtask ? "Subtask" : "Task"}
         onDeleted={() => {
           if (
             editingTask &&
             deletingTask &&
             editingTask.id === deletingTask.id
+          ) {
+            closeForm()
+          }
+          if (
+            editingSubtask &&
+            deletingSubtask &&
+            editingSubtask.id === deletingSubtask.id
           ) {
             closeForm()
           }

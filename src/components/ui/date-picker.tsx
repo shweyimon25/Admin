@@ -44,7 +44,7 @@ export function DatePicker({
   }, [selected])
 
   return (
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           id={id}
@@ -68,9 +68,8 @@ export function DatePicker({
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerDownOutside={(event) => {
-          // Keep open when interacting with native month/year selects.
           const target = event.target as HTMLElement | null
-          if (target?.closest?.(".rdp-dropdown_root, select")) {
+          if (target?.closest?.("[data-radix-select-content]")) {
             event.preventDefault()
           }
         }}

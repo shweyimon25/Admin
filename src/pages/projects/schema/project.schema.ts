@@ -14,13 +14,12 @@ const optionalText = z.string().optional()
 export const projectSchema = z.object({
   name: z.string().min(1, "Name is required"),
   department: z.string().min(1, "Department is required"),
-  projectPhase: z.string().min(1, "Project phase is required"),
+  projectPhase: optionalText,
   objectives: optionalText,
   keyResults: optionalText,
   rag: z
-    .enum(PROJECT_RAG as unknown as [ProjectRag, ...ProjectRag[]], {
-      message: "RAG is required",
-    })
+    .enum(PROJECT_RAG as unknown as [ProjectRag, ...ProjectRag[]])
+    .optional()
     .or(z.literal("")),
   achievements: optionalText,
   nextPlans: optionalText,
@@ -81,7 +80,7 @@ export function projectToFormValues(project: Project): ProjectFormValues {
   return {
     name: project.name,
     department: project.department,
-    projectPhase: project.projectPhase,
+    projectPhase: project.projectPhase ?? "",
     objectives: project.objectives ?? "",
     keyResults: project.keyResults ?? "",
     rag: parseProjectRag(project.rag),
@@ -111,7 +110,7 @@ export function formValuesToPayload(
   const payload: {
     name: string
     department: string
-    projectPhase: string
+    projectPhase: string | null
     objectives: string
     keyResults: string
     rag: string | null
@@ -128,7 +127,7 @@ export function formValuesToPayload(
   } = {
     name: values.name,
     department: values.department,
-    projectPhase: values.projectPhase,
+    projectPhase: values.projectPhase?.trim() ? values.projectPhase : null,
     objectives: values.objectives ?? "",
     keyResults: values.keyResults ?? "",
     rag: values.rag ? values.rag : null,
