@@ -28,6 +28,8 @@ import {
   type CreateUserFormValues,
 } from "@/pages/users/schema/user.schema"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface CreateUserDialogProps {
   open: boolean
@@ -47,6 +49,7 @@ const defaultValues: CreateUserFormValues = {
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const { data: roles = [], isLoading: rolesLoading } = useRoleOptions()
   const { mutate: createUser, isPending } = useCreateUser()
+  const toast = useToast()
 
   const {
     register,
@@ -76,7 +79,10 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
         password: values.password,
         passwordConfirm: values.passwordConfirm,
       },
-      { onSuccess: () => onOpenChange(false) }
+      { onSuccess: () => {
+          toast.success(crudToast.created("User", values.name))
+          onOpenChange(false)
+        } }
     )
   }
 

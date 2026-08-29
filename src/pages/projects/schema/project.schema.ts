@@ -6,7 +6,7 @@ import {
   type ProjectRag,
   type ProjectStage,
 } from "@/pages/projects/schema/project.constants"
-import { getProjectOwners } from "@/api-config/services/projects.service"
+import { getProjectOwners, getProjectStrategicAlignments, getProjectResources } from "@/api-config/services/projects.service"
 import type { Project } from "@/api-config/services/projects.service"
 
 const optionalText = z.string().optional()
@@ -25,7 +25,8 @@ export const projectSchema = z.object({
   nextPlans: optionalText,
   remark: optionalText,
   keyProjects: optionalText,
-  strategicAlignment: optionalText,
+  strategicAlignmentIds: z.array(z.number()).optional(),
+  projectResourceIds: z.array(z.number()).optional(),
   currentStatus: optionalText,
   risk: optionalText,
   stage: z.enum(PROJECT_STAGE as unknown as [ProjectStage, ...ProjectStage[]], {
@@ -51,7 +52,8 @@ export const defaultProjectFormValues: ProjectFormValues = {
   nextPlans: "",
   remark: "",
   keyProjects: "",
-  strategicAlignment: "",
+  strategicAlignmentIds: [],
+  projectResourceIds: [],
   currentStatus: "",
   risk: "",
   stage: "INITIATION",
@@ -88,7 +90,10 @@ export function projectToFormValues(project: Project): ProjectFormValues {
     nextPlans: project.nextPlans ?? "",
     remark: project.remark ?? "",
     keyProjects: project.keyProjects ?? "",
-    strategicAlignment: project.strategicAlignment ?? "",
+    strategicAlignmentIds: getProjectStrategicAlignments(project).map(
+      (item) => item.id
+    ),
+    projectResourceIds: getProjectResources(project).map((item) => item.id),
     currentStatus: project.currentStatus ?? "",
     risk: project.risk ?? "",
     stage: parseProjectStage(project.stage),
@@ -118,7 +123,8 @@ export function formValuesToPayload(
     nextPlans: string
     remark: string
     keyProjects: string
-    strategicAlignment: string
+    strategicAlignmentIds: number[]
+    projectResourceIds: number[]
     currentStatus: string
     risk: string
     stage: string
@@ -135,7 +141,8 @@ export function formValuesToPayload(
     nextPlans: values.nextPlans ?? "",
     remark: values.remark ?? "",
     keyProjects: values.keyProjects ?? "",
-    strategicAlignment: values.strategicAlignment ?? "",
+    strategicAlignmentIds: values.strategicAlignmentIds ?? [],
+    projectResourceIds: values.projectResourceIds ?? [],
     currentStatus: values.currentStatus ?? "",
     risk: values.risk ?? "",
     stage: values.stage,

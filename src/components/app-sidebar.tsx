@@ -4,6 +4,8 @@ import {
   Users,
   Shield,
   FolderKanban,
+  Target,
+  UsersRound,
   ChevronRight,
   Settings,
 } from "lucide-react"
@@ -21,6 +23,16 @@ const generalNav = [
 
 const projectManagementNav = [
   { title: "Projects", href: "/projects", icon: FolderKanban },
+  {
+    title: "Strategic Alignments",
+    href: "/strategic-alignments",
+    icon: Target,
+  },
+  {
+    title: "Project Resources",
+    href: "/project-resources",
+    icon: UsersRound,
+  },
 ]
 
 const otherNav = [

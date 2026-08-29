@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { useDeleteRole } from "@/api-config/queries/roles.queries"
 import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface DeleteRoleDialogProps {
   open: boolean
@@ -31,10 +32,7 @@ export function DeleteRoleDialog({
 
     deleteRole(role.id, {
       onSuccess: () => {
-        toast.success({
-          title: "Role deleted",
-          description: `"${role.name}" has been removed.`,
-        })
+        toast.success(crudToast.deleted("Role", role.name))
         onOpenChange(false)
       },
     })

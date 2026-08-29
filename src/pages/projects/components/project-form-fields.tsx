@@ -1,7 +1,12 @@
 import type { Control, FieldErrors, UseFormRegister } from "react-hook-form"
 import { Controller } from "react-hook-form"
 import { useProjectManagerOptions } from "@/api-config/queries/users.queries"
+import { useStrategicAlignmentOptions } from "@/api-config/queries/strategic-alignments.queries"
+import { useProjectResourceOptions } from "@/api-config/queries/project-resources.queries"
+import { StrategicAlignmentPicker } from "@/pages/projects/components/strategic-alignment-picker"
+import { ProjectResourcePicker } from "@/pages/projects/components/project-resource-picker"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { MultiSelect } from "@/components/ui/multi-select"
 import { RichTextEditor } from "@/components/ui/rich-text-editor"
@@ -13,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { RAG_OPTIONS } from "@/pages/projects/schema/project.constants"
+import { RAG_OPTIONS, PROJECT_STAGE } from "@/pages/projects/schema/project.constants"
 import type { ProjectFormValues } from "@/pages/projects/schema/project.schema"
 import { cn } from "@/lib/utils"
 
@@ -25,6 +30,8 @@ interface ProjectFormFieldsProps {
   errors: FieldErrors<ProjectFormValues>
   /** Show Close status switch (edit project only). */
   showCloseSwitch?: boolean
+  /** Wizard step sections for create flow. */
+  section?: "all" | "basic" | "alignment"
 }
 
 const richTextFields: Array<{
@@ -59,9 +66,14 @@ export function ProjectFormFields({
   control,
   errors,
   showCloseSwitch = false,
+  section = "all",
 }: ProjectFormFieldsProps) {
   const { data: users = [], isLoading: usersLoading } =
     useProjectManagerOptions()
+  const { data: strategicAlignments = [], isLoading: alignmentsLoading } =
+    useStrategicAlignmentOptions()
+  const { data: projectResources = [], isLoading: resourcesLoading } =
+    useProjectResourceOptions()
 
   const ownerOptions = users.map((user) => ({
     value: String(user.id),
@@ -69,10 +81,32 @@ export function ProjectFormFields({
     description: user.email,
   }))
 
+  const strategicAlignmentOptions = strategicAlignments
+  const projectResourceOptions = projectResources
+
+  const showBasic = section === "all" || section === "basic"
+  const showAlignment = section === "all" || section === "alignment"
+  const showRichText = section === "all" || section === "basic"
+  const isWizardBasic = section === "basic"
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div
+      className={cn(
+        "grid gap-5",
+        section === "alignment" ? "grid-cols-1" : "sm:grid-cols-2"
+      )}
+    >
+      {showBasic ? (
+        <div
+          className={cn(
+            "grid gap-5",
+            isWizardBasic
+              ? "grid-cols-1 sm:grid-cols-2 sm:col-span-2"
+              : "sm:col-span-2 sm:grid-cols-2"
+          )}
+        >
       <div className="space-y-2 sm:col-span-2">
-        <Label htmlFor={`${idPrefix}-name`}>Name</Label>
+        <Label htmlFor={`${idPrefix}-name`}>Project name</Label>
         <Input
           id={`${idPrefix}-name`}
           placeholder="Project name"
@@ -142,6 +176,41 @@ export function ProjectFormFields({
         )}
       </div>
 
+      <div className="space-y-2">
+        <Label>Stage</Label>
+        <Controller
+          name="stage"
+          control={control}
+          render={({ field }) => (
+            <Select
+              key={`${idPrefix}-stage-${selectKey ?? "new"}-${field.value}`}
+              value={field.value}
+              onValueChange={field.onChange}
+            >
+              <SelectTrigger className={cn(errors.stage && "border-danger")}>
+                <SelectValue placeholder="Select stage" />
+              </SelectTrigger>
+              <SelectContent>
+                {PROJECT_STAGE.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value
+                      .split("_")
+                      .map(
+                        (part) =>
+                          part.charAt(0) + part.slice(1).toLowerCase()
+                      )
+                      .join(" ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {errors.stage && (
+          <p className="text-sm text-danger">{errors.stage.message}</p>
+        )}
+      </div>
+
       <div className="space-y-2 sm:col-span-2">
         <Label>Project managers</Label>
         <Controller
@@ -174,6 +243,71 @@ export function ProjectFormFields({
         )}
       </div>
 
+      <div className="space-y-2 sm:col-span-2">
+        <Label htmlFor={`${idPrefix}-risk`}>Risk</Label>
+        <Textarea
+          id={`${idPrefix}-risk`}
+          placeholder="Enter initial risk assessment"
+          rows={3}
+          className="resize-y"
+          {...register("risk")}
+        />
+      </div>
+        </div>
+      ) : null}
+
+      {showAlignment ? (
+        <div className="grid gap-5 sm:col-span-2">
+      <div className="space-y-2 sm:col-span-2">
+        <Controller
+          name="strategicAlignmentIds"
+          control={control}
+          render={({ field }) => (
+            <StrategicAlignmentPicker
+              id={`${idPrefix}-strategic-alignments`}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              options={strategicAlignmentOptions}
+              isLoading={alignmentsLoading}
+              disabled={alignmentsLoading}
+              error={Boolean(errors.strategicAlignmentIds)}
+            />
+          )}
+        />
+        {errors.strategicAlignmentIds && (
+          <p className="text-sm text-danger">
+            {errors.strategicAlignmentIds.message}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2">
+        <Controller
+          name="projectResourceIds"
+          control={control}
+          render={({ field }) => (
+            <ProjectResourcePicker
+              id={`${idPrefix}-project-resources`}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              options={projectResourceOptions}
+              isLoading={resourcesLoading}
+              disabled={resourcesLoading}
+              error={Boolean(errors.projectResourceIds)}
+            />
+          )}
+        />
+        {errors.projectResourceIds && (
+          <p className="text-sm text-danger">
+            {errors.projectResourceIds.message}
+          </p>
+        )}
+      </div>
+        </div>
+      ) : null}
+
+      {showRichText ? (
+        <div className="grid gap-5 sm:col-span-2">
       {richTextFields.map((fieldConfig) => {
         const fieldError = errors[fieldConfig.name]
         return (
@@ -200,6 +334,19 @@ export function ProjectFormFields({
           </div>
         )
       })}
+
+      {showBasic && section === "all" ? (
+        <div className="space-y-2 sm:col-span-2">
+        <Label htmlFor={`${idPrefix}-current-status`}>Current Status</Label>
+        <Input
+          id={`${idPrefix}-current-status`}
+          placeholder="Enter current status"
+          {...register("currentStatus")}
+        />
+      </div>
+      ) : null}
+        </div>
+      ) : null}
 
       {showCloseSwitch ? (
         <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-3 sm:col-span-2">

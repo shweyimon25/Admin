@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react"
 import type { Project } from "@/api-config/types"
-import { getProjectOwners } from "@/api-config/services/projects.service"
+import { getProjectOwners, getProjectStrategicAlignments, getProjectResources } from "@/api-config/services/projects.service"
+import { ProjectResourceIcon } from "@/pages/project-resources/constants/project-resource-icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -39,6 +40,10 @@ export function ViewProjectDialog({
   onWeeklyUpdate,
 }: ViewProjectDialogProps) {
   const owners = project ? getProjectOwners(project) : []
+  const strategicAlignments = project
+    ? getProjectStrategicAlignments(project)
+    : []
+  const projectResources = project ? getProjectResources(project) : []
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -148,8 +153,47 @@ export function ViewProjectDialog({
               fullWidth
             />
             <ViewDetailItem
-              label="Strategic Alignment"
-              value={project.strategicAlignment}
+              label="Strategic Alignments"
+              value={
+                strategicAlignments.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {strategicAlignments.map((item) => (
+                      <Badge key={item.id} variant="outline">
+                        {item.name}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : undefined
+              }
+              fullWidth
+            />
+            <ViewDetailItem
+              label="Project Resources"
+              value={
+                projectResources.length > 0 ? (
+                  <div className="space-y-2">
+                    {projectResources.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-start gap-2 rounded-md border px-3 py-2"
+                      >
+                        <ProjectResourceIcon
+                          slug={item.icon}
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                        />
+                        <div>
+                          <p className="text-sm font-medium">{item.name}</p>
+                          {item.roles ? (
+                            <p className="text-xs text-muted-foreground">
+                              {item.roles}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : undefined
+              }
               fullWidth
             />
             <ViewDetailItem

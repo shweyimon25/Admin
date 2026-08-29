@@ -12,6 +12,8 @@ export function usePermissions() {
 
   const canManageUsers = isFullControl
   const canManageRoles = isFullControl
+  const canManageStrategicAlignments = isFullControl
+  const canManageProjectResources = isFullControl
   const canCreateProject = isFullControl
 
   const canEditProject = (project: Project) => {
@@ -26,6 +28,8 @@ export function usePermissions() {
     isFullControl,
     canManageUsers,
     canManageRoles,
+    canManageStrategicAlignments,
+    canManageProjectResources,
     canCreateProject,
     canEditProject,
   }

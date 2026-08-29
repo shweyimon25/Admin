@@ -23,6 +23,20 @@ export interface ProjectOwnerRelation {
   }
 }
 
+export interface StrategicAlignmentSummary {
+  id: number
+  icon: string
+  name: string
+  description: string | null
+}
+
+export interface ProjectResourceSummary {
+  id: number
+  icon: string
+  name: string
+  roles: string | null
+}
+
 export interface Project {
   id: number
   name: string
@@ -37,7 +51,10 @@ export interface Project {
   keyResults: string | null
   rag: string | null
   risk: string | null
-  strategicAlignment: string | null
+  strategicAlignments?: StrategicAlignmentSummary[]
+  strategicAlignmentIds?: number[]
+  projectResources?: ProjectResourceSummary[]
+  projectResourceIds?: number[]
   currentStatus: string | null
   status: string
   stage: string
@@ -56,7 +73,7 @@ export interface ProjectListParams extends PaginationParams {
   projectPhase?: string
   rag?: string
   risk?: string
-  strategicAlignment?: string
+  strategicAlignmentId?: string | number
   currentStatus?: string
   status?: string
   stage?: string
@@ -74,7 +91,8 @@ export interface ProjectPayload {
   nextPlans: string
   remark: string
   keyProjects: string
-  strategicAlignment: string
+  strategicAlignmentIds: number[]
+  projectResourceIds: number[]
   currentStatus: string
   risk: string
   stage: string
@@ -102,6 +120,12 @@ type RawProject = Project & {
   owner?: RawProjectOwner[] | RawProjectOwner
   Users?: RawProjectOwner[]
   users?: RawProjectOwner[]
+  projectStrategicAlignments?: Array<{
+    strategicAlignment?: StrategicAlignmentSummary
+  }>
+  projectResourceAssignments?: Array<{
+    projectResource?: ProjectResourceSummary
+  }>
 }
 
 function normalizeOwner(item: RawProjectOwner): ProjectOwner | null {
@@ -155,14 +179,86 @@ export function getProjectOwners(project: Project): ProjectOwner[] {
   return []
 }
 
+export function getProjectStrategicAlignments(
+  project: Project
+): StrategicAlignmentSummary[] {
+  const raw = project as RawProject
+
+  if (
+    Array.isArray(project.strategicAlignments) &&
+    project.strategicAlignments.length > 0
+  ) {
+    return project.strategicAlignments
+  }
+
+  const fromJunction = raw.projectStrategicAlignments
+    ?.map((item) => item.strategicAlignment)
+    .filter((item): item is StrategicAlignmentSummary => item != null)
+
+  if (fromJunction && fromJunction.length > 0) {
+    return fromJunction
+  }
+
+  if (Array.isArray(project.strategicAlignmentIds)) {
+    return project.strategicAlignmentIds.map((id) => ({
+      id,
+      icon: "",
+      name: "",
+      description: null,
+    }))
+  }
+
+  return []
+}
+
+export function getProjectResources(project: Project): ProjectResourceSummary[] {
+  const raw = project as RawProject
+
+  if (
+    Array.isArray(project.projectResources) &&
+    project.projectResources.length > 0
+  ) {
+    return project.projectResources
+  }
+
+  const fromJunction = raw.projectResourceAssignments
+    ?.map((item) => item.projectResource)
+    .filter((item): item is ProjectResourceSummary => item != null)
+
+  if (fromJunction && fromJunction.length > 0) {
+    return fromJunction
+  }
+
+  if (Array.isArray(project.projectResourceIds)) {
+    return project.projectResourceIds.map((id) => ({
+      id,
+      icon: "",
+      name: "",
+      roles: null,
+    }))
+  }
+
+  return []
+}
+
 function normalizeProject(project: RawProject): Project {
   const owners = getProjectOwners(project)
+  const strategicAlignments = getProjectStrategicAlignments(project)
+  const projectResources = getProjectResources(project)
   return {
     ...project,
     owners,
     ownerIds: owners.length
       ? owners.map((owner) => owner.id)
       : (project.ownerIds ?? []),
+    strategicAlignments,
+    strategicAlignmentIds: strategicAlignments.length
+      ? strategicAlignments.map((item) => item.id)
+      : (project.strategicAlignmentIds ?? []),
+    projectResources,
+    projectResourceIds: projectResources.length
+      ? projectResources.map((item) => item.id)
+      : (project.projectResourceIds ?? []),
   }
 }
 

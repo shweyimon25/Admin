@@ -21,6 +21,8 @@ import {
   formValuesToPayload,
   type ProjectFormValues,
 } from "@/pages/projects/schema/project.schema"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface EditProjectDialogProps {
   open: boolean
@@ -34,6 +36,7 @@ export function EditProjectDialog({
   project,
 }: EditProjectDialogProps) {
   const { mutate: updateProject, isPending } = useUpdateProject()
+  const toast = useToast()
 
   const formValues = useMemo(
     () => (project ? projectToFormValues(project) : defaultProjectFormValues),
@@ -69,7 +72,10 @@ export function EditProjectDialog({
           remark: project.remark ?? "",
         },
       },
-      { onSuccess: () => onOpenChange(false) }
+      { onSuccess: () => {
+          toast.success(crudToast.updated("Project", values.name))
+          onOpenChange(false)
+        } }
     )
   }
 

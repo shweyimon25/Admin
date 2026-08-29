@@ -28,6 +28,8 @@ import {
   type UpdateRoleFormValues,
 } from "@/pages/roles/schema/role.schema"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface EditRoleDialogProps {
   open: boolean
@@ -37,6 +39,7 @@ interface EditRoleDialogProps {
 
 export function EditRoleDialog({ open, onOpenChange, role }: EditRoleDialogProps) {
   const { mutate: updateRole, isPending } = useUpdateRole()
+  const toast = useToast()
 
   const {
     register,
@@ -66,7 +69,10 @@ export function EditRoleDialog({ open, onOpenChange, role }: EditRoleDialogProps
           ...(values.permission ? { permission: values.permission } : {}),
         },
       },
-      { onSuccess: () => onOpenChange(false) }
+      { onSuccess: () => {
+          toast.success(crudToast.updated("Role", values.name))
+          onOpenChange(false)
+        } }
     )
   }
 

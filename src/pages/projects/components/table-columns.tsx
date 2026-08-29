@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CalendarDays, Eye, MoreHorizontal, Package, Pencil } from "lucide-react";
+import { CalendarDays, Eye, MoreHorizontal, Package, Pencil, Upload } from "lucide-react";
 import type { Project } from "@/api-config/types";
 import { getProjectOwners } from "@/api-config/services/projects.service";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ interface ProjectColumnActions {
   onView: (project: Project) => void;
   onEdit?: (project: Project) => void;
   onWeeklyUpdate?: (project: Project) => void;
+  onUploadDocuments?: (project: Project) => void;
   canEditProject?: (project: Project) => boolean;
   onViewTasks: (project: Project) => void;
 }
@@ -176,6 +177,15 @@ export function getProjectColumns(
                 >
                   <CalendarDays className="h-4 w-4" />
                   Weekly Update
+                </DropdownMenuItem>
+              )}
+            {actions?.onUploadDocuments &&
+              (actions.canEditProject?.(row.original) ?? true) && (
+                <DropdownMenuItem
+                  onClick={() => actions.onUploadDocuments?.(row.original)}
+                >
+                  <Upload className="h-4 w-4" />
+                  Upload
                 </DropdownMenuItem>
               )}
             <DropdownMenuItem

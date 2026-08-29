@@ -20,12 +20,14 @@ import {
   useProjectManagerOptions,
   useUserOptions,
 } from "@/api-config/queries/users.queries"
+import { useStrategicAlignmentOptions } from "@/api-config/queries/strategic-alignments.queries"
 import { getProjectColumns } from "@/pages/projects/components/table-columns"
 import { CreateProjectDialog } from "@/pages/projects/components/create-dialog"
 import { EditProjectDialog } from "@/pages/projects/components/edit-dialog"
 import { WeeklyUpdateDialog } from "@/pages/projects/components/weekly-update-dialog"
 import { ViewProjectDialog } from "@/pages/projects/components/view-dialog"
 import { ProjectTasksDialog } from "@/pages/projects/components/project-tasks-dialog"
+import { ProjectDocumentsDialog } from "@/pages/projects/components/project-documents-dialog"
 import {
   EMPTY_PROJECT_FILTERS,
   RAG_FILTER_OPTIONS,
@@ -49,7 +51,7 @@ function buildQueryParams(
     department: appliedFilters.department || undefined,
     projectPhase: appliedFilters.projectPhase || undefined,
     rag: selectValue(appliedFilters.rag),
-    strategicAlignment: appliedFilters.strategicAlignment || undefined,
+    strategicAlignmentId: selectValue(appliedFilters.strategicAlignmentId),
     status: selectValue(appliedFilters.status),
     ownerId: selectValue(appliedFilters.ownerId),
   }
@@ -68,11 +70,13 @@ export function ProjectsTable() {
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [weeklyUpdateDialogOpen, setWeeklyUpdateDialogOpen] = useState(false)
   const [tasksDialogOpen, setTasksDialogOpen] = useState(false)
+  const [documentsDialogOpen, setDocumentsDialogOpen] = useState(false)
   const [viewingProject, setViewingProject] = useState<Project | null>(null)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [weeklyUpdateProject, setWeeklyUpdateProject] =
     useState<Project | null>(null)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [documentsProject, setDocumentsProject] = useState<Project | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(quickSearch), 300)
@@ -89,6 +93,8 @@ export function ProjectsTable() {
   const { data: users = [] } = useUserOptions()
   const { data: owners = [], isLoading: ownersLoading } =
     useProjectManagerOptions()
+  const { data: strategicAlignments = [], isLoading: alignmentsLoading } =
+    useStrategicAlignmentOptions()
 
   const projects = data?.data ?? []
   const meta = data?.meta
@@ -159,6 +165,12 @@ export function ProjectsTable() {
   const handleViewTasks = (project: Project) => {
     setSelectedProject(project)
     setTasksDialogOpen(true)
+  }
+
+  const handleUploadDocuments = (project: Project) => {
+    if (!canEditProject(project)) return
+    setDocumentsProject(project)
+    setDocumentsDialogOpen(true)
   }
 
   return (
@@ -239,14 +251,25 @@ export function ProjectsTable() {
           </FilterField>
 
           <FilterField label="Strategic Alignment">
-            <Input
-              placeholder="Enter strategic alignment"
-              className="h-10 bg-background"
-              value={draftFilters.strategicAlignment}
-              onChange={(e) =>
-                updateDraft("strategicAlignment", e.target.value)
+            <Select
+              value={draftFilters.strategicAlignmentId}
+              onValueChange={(value) =>
+                updateDraft("strategicAlignmentId", value)
               }
-            />
+              disabled={alignmentsLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select strategic alignment" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                {strategicAlignments.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FilterField>
 
           <FilterField label="Project manager">
@@ -308,6 +331,7 @@ export function ProjectsTable() {
               onView: handleView,
               onEdit: handleEdit,
               onWeeklyUpdate: handleWeeklyUpdate,
+              onUploadDocuments: handleUploadDocuments,
               canEditProject,
               onViewTasks: handleViewTasks,
             },
@@ -362,6 +386,15 @@ export function ProjectsTable() {
         open={tasksDialogOpen}
         onOpenChange={setTasksDialogOpen}
         project={selectedProject}
+      />
+
+      <ProjectDocumentsDialog
+        open={documentsDialogOpen}
+        onOpenChange={(open) => {
+          setDocumentsDialogOpen(open)
+          if (!open) setDocumentsProject(null)
+        }}
+        project={documentsProject}
       />
     </div>
   )

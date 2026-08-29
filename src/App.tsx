@@ -7,6 +7,8 @@ import { DashboardPage } from "@/pages/dashboard"
 import { UsersPage } from "@/pages/users"
 import { RolesPage } from "@/pages/roles"
 import { ProjectsPage } from "@/pages/projects"
+import { StrategicAlignmentsPage } from "@/pages/strategic-alignments"
+import { ProjectResourcesPage } from "@/pages/project-resources"
 import { AuthLoginPage } from "@/pages/auth/login"
 import { SettingsProfilePage } from "@/pages/settings/profile"
 import { SettingsAppearancePage } from "@/pages/settings/appearance"
@@ -27,6 +29,14 @@ function App() {
             <Route path="users" element={<UsersPage />} />
             <Route path="roles" element={<RolesPage />} />
             <Route path="projects" element={<ProjectsPage />} />
+            <Route
+              path="strategic-alignments"
+              element={<StrategicAlignmentsPage />}
+            />
+            <Route
+              path="project-resources"
+              element={<ProjectResourcesPage />}
+            />
             <Route path="settings" element={<SettingsLayout />}>
               <Route index element={<SettingsProfilePage />} />
               <Route path="appearance" element={<SettingsAppearancePage />} />

@@ -19,6 +19,8 @@ import {
   projectToPayload,
   type ProjectFieldKey,
 } from "@/pages/projects/schema/project.schema"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 const WEEKLY_UPDATE_FIELDS: ProjectFieldKey[] = [
   "achievements",
@@ -42,6 +44,7 @@ export function WeeklyUpdateDialog({
   onUpdated,
 }: WeeklyUpdateDialogProps) {
   const { mutate: updateProject, isPending } = useUpdateProject()
+  const toast = useToast()
 
   const { control, handleSubmit, reset } = useForm<WeeklyUpdateFormValues>({
     defaultValues: {
@@ -71,6 +74,7 @@ export function WeeklyUpdateDialog({
       },
       {
         onSuccess: (response) => {
+          toast.success(crudToast.updated("Project", project.name))
           onUpdated?.(response.data)
           onOpenChange(false)
         },

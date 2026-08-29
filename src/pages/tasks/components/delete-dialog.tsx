@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { useDeleteTask } from "@/api-config/queries/tasks.queries"
 import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface DeleteTaskDialogProps {
   open: boolean
@@ -35,10 +36,7 @@ export function DeleteTaskDialog({
 
     deleteTask(task.id, {
       onSuccess: () => {
-        toast.success({
-          title: `${itemLabel} deleted`,
-          description: `"${task.name}" has been removed.`,
-        })
+        toast.success(crudToast.deleted(itemLabel, task.name))
         onDeleted?.()
         onOpenChange(false)
       },

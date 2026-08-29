@@ -21,6 +21,8 @@ import {
   formValuesToPayload,
   type TaskFormValues,
 } from "@/pages/tasks/schema/task.schema"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface EditTaskDialogProps {
   open: boolean
@@ -34,6 +36,7 @@ export function EditTaskDialog({
   task,
 }: EditTaskDialogProps) {
   const { mutate: updateTask, isPending } = useUpdateTask()
+  const toast = useToast()
 
   const {
     register,
@@ -58,7 +61,10 @@ export function EditTaskDialog({
 
     updateTask(
       { id: task.id, payload: formValuesToPayload(values) },
-      { onSuccess: () => onOpenChange(false) }
+      { onSuccess: () => {
+          toast.success(crudToast.updated("Task", values.name))
+          onOpenChange(false)
+        } }
     )
   }
 

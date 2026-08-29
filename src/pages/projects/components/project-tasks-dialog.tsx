@@ -39,6 +39,7 @@ import {
   useUpdateTask,
 } from "@/api-config/queries/tasks.queries"
 import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 import { formatEnumLabel } from "@/pages/projects/schema/project.constants"
 import { ProjectProgress } from "@/pages/projects/components/project-progress"
 import {
@@ -347,10 +348,7 @@ export function ProjectTasksDialog({
         { id: editingTask.id, payload },
         {
           onSuccess: () => {
-            toast.success({
-              title: "Task updated",
-              description: `"${values.name}" has been saved.`,
-            })
+            toast.success(crudToast.updated("Task", values.name))
             closeForm()
           },
         }
@@ -363,10 +361,7 @@ export function ProjectTasksDialog({
         { id: editingSubtask.id, payload },
         {
           onSuccess: () => {
-            toast.success({
-              title: "Subtask updated",
-              description: `"${values.name}" has been saved.`,
-            })
+            toast.success(crudToast.updated("Subtask", values.name))
             closeForm()
           },
         }
@@ -387,10 +382,7 @@ export function ProjectTasksDialog({
         },
         {
           onSuccess: () => {
-            toast.success({
-              title: "Subtask created",
-              description: `"${values.name}" has been added under "${parentTask.name}".`,
-            })
+            toast.success(crudToast.created("Subtask", values.name))
             closeForm()
           },
         }
@@ -400,10 +392,7 @@ export function ProjectTasksDialog({
 
     createTask(payload, {
       onSuccess: () => {
-        toast.success({
-          title: "Task created",
-          description: `"${values.name}" has been added.`,
-        })
+        toast.success(crudToast.created("Task", values.name))
         closeForm()
       },
     })

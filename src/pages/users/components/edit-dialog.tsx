@@ -29,6 +29,8 @@ import {
   type UpdateUserFormValues,
 } from "@/pages/users/schema/user.schema"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface EditUserDialogProps {
   open: boolean
@@ -39,6 +41,7 @@ interface EditUserDialogProps {
 export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps) {
   const { data: roles = [], isLoading: rolesLoading } = useRoleOptions()
   const { mutate: updateUser, isPending } = useUpdateUser()
+  const toast = useToast()
 
   const roleOptions = useMemo(() => {
     if (!user?.role) return roles
@@ -107,7 +110,10 @@ export function EditUserDialog({ open, onOpenChange, user }: EditUserDialogProps
             : {}),
         },
       },
-      { onSuccess: () => onOpenChange(false) }
+      { onSuccess: () => {
+          toast.success(crudToast.updated("User", values.name))
+          onOpenChange(false)
+        } }
     )
   }
 

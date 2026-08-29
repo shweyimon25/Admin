@@ -19,6 +19,8 @@ export type MultiSelectOption = {
   imageUrl?: string
   /** Initials shown when no image is available. Defaults from label. */
   initials?: string
+  /** Optional custom leading icon instead of avatar initials. */
+  icon?: React.ReactNode
 }
 
 type MultiSelectProps = {
@@ -64,6 +66,37 @@ function OptionAvatar({
         {initials}
       </AvatarFallback>
     </Avatar>
+  )
+}
+
+function OptionLeading({
+  option,
+  className,
+  textClassName,
+}: {
+  option: MultiSelectOption
+  className?: string
+  textClassName?: string
+}) {
+  if (option.icon) {
+    return (
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-md border bg-muted/40 text-foreground",
+          className
+        )}
+      >
+        {option.icon}
+      </div>
+    )
+  }
+
+  return (
+    <OptionAvatar
+      option={option}
+      className={className}
+      textClassName={textClassName}
+    />
   )
 }
 
@@ -137,7 +170,7 @@ export function MultiSelect({
                   variant="secondary"
                   className="gap-1.5 rounded-md py-0.5 pl-1 pr-1.5 font-normal"
                 >
-                  <OptionAvatar
+                  <OptionLeading
                     option={option}
                     className="h-5 w-5"
                     textClassName="text-[9px]"
@@ -210,7 +243,7 @@ export function MultiSelect({
                       selected ? "opacity-100" : "opacity-0"
                     )}
                   />
-                  <OptionAvatar
+                  <OptionLeading
                     option={option}
                     className="h-8 w-8"
                     textClassName="text-xs"

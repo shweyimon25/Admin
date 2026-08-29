@@ -27,6 +27,8 @@ import {
   type RoleFormValues,
 } from "@/pages/roles/schema/role.schema"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface CreateRoleDialogProps {
   open: boolean
@@ -41,6 +43,7 @@ const defaultValues: RoleFormValues = {
 
 export function CreateRoleDialog({ open, onOpenChange }: CreateRoleDialogProps) {
   const { mutate: createRole, isPending } = useCreateRole()
+  const toast = useToast()
 
   const {
     register,
@@ -60,7 +63,12 @@ export function CreateRoleDialog({ open, onOpenChange }: CreateRoleDialogProps) 
   }, [open, reset])
 
   const onSubmit = (values: RoleFormValues) => {
-    createRole(values, { onSuccess: () => onOpenChange(false) })
+    createRole(values, {
+      onSuccess: () => {
+        toast.success(crudToast.created("Role", values.name))
+        onOpenChange(false)
+      },
+    })
   }
 
   return (

@@ -60,7 +60,7 @@ export const EMPTY_PROJECT_FILTERS = {
   department: "",
   projectPhase: "",
   rag: "all",
-  strategicAlignment: "",
+  strategicAlignmentId: "all",
   status: "all",
   ownerId: "all",
 }

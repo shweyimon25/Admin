@@ -19,6 +19,8 @@ import {
   formValuesToPayload,
   type TaskFormValues,
 } from "@/pages/tasks/schema/task.schema"
+import { useToast } from "@/components/ui/toast"
+import { crudToast } from "@/lib/crud-toast"
 
 interface CreateTaskDialogProps {
   open: boolean
@@ -30,6 +32,7 @@ export function CreateTaskDialog({
   onOpenChange,
 }: CreateTaskDialogProps) {
   const { mutate: createTask, isPending } = useCreateTask()
+  const toast = useToast()
 
   const {
     register,
@@ -52,7 +55,10 @@ export function CreateTaskDialog({
 
   const onSubmit = (values: TaskFormValues) => {
     createTask(formValuesToPayload(values), {
-      onSuccess: () => onOpenChange(false),
+      onSuccess: () => {
+        toast.success(crudToast.created("Task", values.name))
+        onOpenChange(false)
+      },
     })
   }
 

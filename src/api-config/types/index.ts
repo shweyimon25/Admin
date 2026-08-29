@@ -28,6 +28,18 @@ export type {
 } from "@/api-config/services/projects.service"
 
 export type {
+  StrategicAlignment,
+  StrategicAlignmentPayload,
+  StrategicAlignmentListParams,
+} from "@/api-config/services/strategic-alignments.service"
+
+export type {
+  ProjectResource,
+  ProjectResourcePayload,
+  ProjectResourceListParams,
+} from "@/api-config/services/project-resources.service"
+
+export type {
   Subtask,
   SubtaskPayload,
   Task,
